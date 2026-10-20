@@ -23,7 +23,7 @@ import { iconCacheDB } from '../helper'
 import { setBadge, setBadgeBackground } from '../utils/badge'
 import { isFirefox } from '../utils/browser'
 import { save2Json } from '../utils/file'
-import { createTab, getCurrentWindowTabs } from '../utils/tabs'
+import { createTab, getCurrentWindowTabs, resetIconCache } from '../utils/tabs'
 import { useDarkMode } from '../hooks/useDarkMode'
 
 const SEARCH_DEBOUNCE_MS = 150
@@ -359,6 +359,7 @@ export function Popup() {
               hint="Drops saved favicons — they come back as rows load again"
               onClick={async () => {
                 await iconCacheDB.clear()
+                resetIconCache()
                 setExpanded(false)
               }}
             />

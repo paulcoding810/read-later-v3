@@ -2,23 +2,60 @@ import { iconCacheDB } from '../helper'
 import { isFirefox } from './browser'
 import { isURL } from './url'
 
+// Icons are keyed by domain but asked for per row, so every lookup is memoised per
+// domain: one store read, one resolve, and one object URL no matter how many rows share
+// a site. All of it lives as long as the page that imported this module.
+let cacheRows = null
+const objectUrls = new Map()
+const iconByDomain = new Map()
+
+function loadCacheRows() {
+  if (!cacheRows) {
+    cacheRows = iconCacheDB
+      .getAll()
+      .then((all) => new Map(all.map((row) => [row.domain, row])))
+      .catch(() => new Map())
+  }
+  return cacheRows
+}
+
+function dropObjectUrl(domain) {
+  const src = objectUrls.get(domain)
+  if (src) {
+    URL.revokeObjectURL(src)
+    objectUrls.delete(domain)
+  }
+}
+
+/**
+ * Drop everything held in memory. Pair with iconCacheDB.clear().
+ */
+export function resetIconCache() {
+  for (const domain of [...objectUrls.keys()]) dropObjectUrl(domain)
+  iconByDomain.clear()
+  cacheRows = null
+}
+
 async function getCachedIcon(domain) {
   try {
-    await iconCacheDB.open()
-    const cached = await iconCacheDB.getByIndex(domain)
-    if (cached) {
-      const isExpired = Date.now() - cached.timestamp > cached.ttl
-      if (isExpired) {
-        await iconCacheDB.delete(cached.id)
-        return null
-      }
-      // Firefox entries are already data URLs; Chrome entries are raw bytes.
-      if (typeof cached.data === 'string') return cached.data
+    const rows = await loadCacheRows()
+    const cached = rows.get(domain)
+    if (!cached) return null
 
-      const blob = new Blob([cached.data], { type: 'image/png' })
-      return URL.createObjectURL(blob)
+    if (Date.now() - cached.timestamp > cached.ttl) {
+      rows.delete(domain)
+      dropObjectUrl(domain)
+      await iconCacheDB.delete(cached.id)
+      return null
     }
-    return null
+
+    // Firefox entries are already data URLs; Chrome entries are raw bytes.
+    if (typeof cached.data === 'string') return cached.data
+
+    if (!objectUrls.has(domain)) {
+      objectUrls.set(domain, URL.createObjectURL(new Blob([cached.data], { type: 'image/png' })))
+    }
+    return objectUrls.get(domain)
   } catch {
     return null
   }
@@ -35,11 +72,16 @@ async function putCachedIcon(domain, data, ttl = ONE_MONTH) {
     await iconCacheDB.open()
     const existing = await iconCacheDB.getByIndex(domain)
     const record = { domain, data, timestamp: Date.now(), ttl }
+
     if (existing) {
-      await iconCacheDB.update({ ...record, id: existing.id })
+      record.id = existing.id
+      await iconCacheDB.update(record)
     } else {
-      await iconCacheDB.add(record)
+      record.id = await iconCacheDB.add(record)
     }
+
+    if (cacheRows) (await cacheRows).set(domain, record)
+    dropObjectUrl(domain)
   } catch {
     // Silently fail
   }
@@ -189,11 +231,9 @@ export function s2IconUrl(url) {
   }
 }
 
-export async function getIcon(url) {
-  const iconUrl = s2IconUrl(url)
+async function resolveIcon(domain) {
+  const iconUrl = `https://www.google.com/s2/favicons?sz=64&domain=${domain}`
   try {
-    const domain = new URL(url).host
-
     const cached = await getCachedIcon(domain)
     if (cached) return cached
 
@@ -204,14 +244,24 @@ export async function getIcon(url) {
     const response = await fetch(iconUrl, { mode: 'no-cors' })
     if (!response.ok) return iconUrl
 
-    const blob = await response.blob()
-    await setCachedIcon(domain, blob)
-    const cachedUrl = await getCachedIcon(domain)
-    return cachedUrl || iconUrl
+    await setCachedIcon(domain, await response.blob())
+    return (await getCachedIcon(domain)) || iconUrl
   } catch (error) {
     console.error('fail to get icon', error)
     return iconUrl
   }
+}
+
+export function getIcon(url) {
+  let domain
+  try {
+    domain = new URL(url).host
+  } catch {
+    return Promise.resolve('')
+  }
+
+  if (!iconByDomain.has(domain)) iconByDomain.set(domain, resolveIcon(domain))
+  return iconByDomain.get(domain)
 }
 
 export function isTabValid(tab) {
