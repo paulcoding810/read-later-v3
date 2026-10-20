@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import colors from 'tailwindcss/colors'
 import packageData from '../../package.json'
 import AddIcon from '../assets/circle_plus.svg?react'
@@ -25,6 +25,8 @@ import { isFirefox } from '../utils/browser'
 import { save2Json } from '../utils/file'
 import { createTab, getCurrentWindowTabs } from '../utils/tabs'
 import { useDarkMode } from '../hooks/useDarkMode'
+
+const SEARCH_DEBOUNCE_MS = 150
 
 const exportJson = async () => {
   chrome.runtime.sendMessage({ type: messages.EXPORT_DATA }, (response) => {
@@ -120,6 +122,7 @@ export function Popup() {
   const [isLoading, setIsLoading] = useState(false)
   const isChrome = !isFirefox()
   const [tagFilter, setTagFilter] = useState(null)
+  const isFirstLoad = useRef(true)
 
   const getDBAndSetTabs = useCallback(async (query) => {
     setIsLoading(true)
@@ -160,7 +163,16 @@ export function Popup() {
   }
 
   useEffect(() => {
-    getDBAndSetTabs(query)
+    // The first load is the popup opening, so show the list straight away; only
+    // typing is debounced.
+    if (isFirstLoad.current) {
+      isFirstLoad.current = false
+      getDBAndSetTabs(query)
+      return
+    }
+
+    const timer = setTimeout(() => getDBAndSetTabs(query), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
   }, [query])
 
   const visibleTabs = tagFilter ? tabs.filter((tab) => (tab.tags ?? []).includes(tagFilter)) : tabs

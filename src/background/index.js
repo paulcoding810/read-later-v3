@@ -13,18 +13,30 @@ const WINDOWS_FIREFOX_SHORTCUT_WARNING_PAGE = 'shortcut-warning.html'
 
 const fuseOptions = { keys: ['title', 'url', 'tags'], threshold: 0.4, useExtendedSearch: true }
 
+// Rows live in memory so searching never re-reads the store. Fuse gets its own array
+// so the two containers can't alias; the row objects inside are shared.
+let rows = []
 let fuse = new Fuse([], fuseOptions)
 
 async function initFuse() {
-  fuse = new Fuse(await readLaterDB.getAll(), fuseOptions)
+  rows = await readLaterDB.getAll()
+  fuse = new Fuse(rows.slice(), fuseOptions)
 }
 
-function addToFuse(tab) {
+function indexAdd(tab) {
+  rows.push(tab)
   fuse.add(tab)
 }
 
-function removeFromFuse(tab) {
-  fuse.remove((t) => t.id === tab.id)
+function indexRemove(id) {
+  rows = rows.filter((row) => row.id !== id)
+  fuse.remove((row) => row.id === id)
+}
+
+function indexUpdate(tab) {
+  rows = rows.map((row) => (row.id === tab.id ? tab : row))
+  fuse.remove((row) => row.id === tab.id)
+  fuse.add(tab)
 }
 
 function logError(err) {
@@ -118,6 +130,8 @@ const checkAndSyncStorage = async () => {
   await initFuse()
 }
 
+const ready = checkAndSyncStorage()
+
 async function getAndSaveTabsToReadLater() {
   try {
     const tabs = await getCurrentWindowTabsInfo(true)
@@ -130,7 +144,7 @@ async function getAndSaveTabsToReadLater() {
         setBadgeBackground(colors.green[500], tab.id)
         const { url, title, date } = tab
         const id = await readLaterDB.add({ url, title, date })
-        addToFuse({ url, title, date, id })
+        indexAdd({ url, title, date, id })
       }
     }
 
@@ -207,8 +221,7 @@ async function updateTabTags(id, tags) {
   if (next.tags.length === 0) delete next.tags
 
   await readLaterDB.update(next)
-  removeFromFuse(next)
-  addToFuse(next)
+  indexUpdate(next)
   return next
 }
 
@@ -238,7 +251,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       readLaterDB
         .delete(request.tab.id)
         .then(() => {
-          removeFromFuse(request.tab)
+          indexRemove(request.tab.id)
           updateBadge()
           sendResponse({ success: true })
         })
@@ -290,22 +303,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         })
       break
     case messages.SEARCH_TABS:
-      readLaterDB
-        .getAll()
-        .then((tabs) => {
+      ready
+        .then(() => {
           const query = request.query?.trim()
-          if (!query) {
-            sendResponse({ success: true, tabs })
-          } else {
-            // Map back onto the stored rows; a drifted Fuse doc then costs a missed
-            // match rather than rendering stale data.
-            const byId = new Map(tabs.map((tab) => [tab.id, tab]))
-            const results = fuse
-              .search(query)
-              .map((result) => byId.get(result.item.id))
-              .filter(Boolean)
-            sendResponse({ success: true, tabs: results })
-          }
+          const tabs = query ? fuse.search(query).map((result) => result.item) : rows
+          sendResponse({ success: true, tabs })
         })
         .catch((err) => {
           logError(err)
@@ -368,7 +370,7 @@ chrome.commands.onCommand.addListener(async (command) => {
 })
 
 const main = async () => {
-  checkAndSyncStorage()
+  await ready
   updateBadge()
 }
 
