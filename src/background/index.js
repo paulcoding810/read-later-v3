@@ -130,7 +130,19 @@ const checkAndSyncStorage = async () => {
   await initFuse()
 }
 
-const ready = checkAndSyncStorage()
+let ready = null
+
+// Retryable: a settled rejection would otherwise poison every later search for the
+// lifetime of the worker, since nothing re-reads the store on its own any more.
+function whenReady() {
+  if (!ready) {
+    ready = checkAndSyncStorage().catch((error) => {
+      ready = null
+      throw error
+    })
+  }
+  return ready
+}
 
 async function getAndSaveTabsToReadLater() {
   try {
@@ -303,7 +315,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         })
       break
     case messages.SEARCH_TABS:
-      ready
+      whenReady()
         .then(() => {
           const query = request.query?.trim()
           const tabs = query ? fuse.search(query).map((result) => result.item) : rows
@@ -370,7 +382,11 @@ chrome.commands.onCommand.addListener(async (command) => {
 })
 
 const main = async () => {
-  await ready
+  try {
+    await whenReady()
+  } catch (error) {
+    logError(error)
+  }
   updateBadge()
 }
 

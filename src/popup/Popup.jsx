@@ -74,12 +74,12 @@ const copyTabUrl = async () => {
 }
 
 const getReadLaterDatabase = async (query) => {
-  return await new Promise((resolve) => {
+  return await new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({ type: messages.SEARCH_TABS, query }, (response) => {
       if (response?.success) {
         resolve(response.tabs)
       } else {
-        resolve([])
+        reject(new Error(response?.error ?? chrome.runtime.lastError?.message ?? 'No response'))
       }
     })
   })
@@ -123,14 +123,18 @@ export function Popup() {
   const isChrome = !isFirefox()
   const [tagFilter, setTagFilter] = useState(null)
   const isFirstLoad = useRef(true)
+  const [loadError, setLoadError] = useState(null)
 
   const getDBAndSetTabs = useCallback(async (query) => {
     setIsLoading(true)
     try {
       const data = await getReadLaterDatabase(query)
       setTabs(query.trim() ? data : data.toReversed())
+      setLoadError(null)
     } catch (error) {
       console.error('failed to get data', error)
+      setTabs([])
+      setLoadError(error.message)
     } finally {
       setIsLoading(false)
     }
@@ -244,7 +248,18 @@ export function Popup() {
             <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
               <EmptyIcon aria-hidden="true" className="size-16 opacity-50" />
               <div className="text-sm text-gray-600 dark:text-gray-400">
-                {tagFilter ? (
+                {loadError ? (
+                  <div className="flex flex-col gap-1">
+                    <span>Could not read your saved tabs</span>
+                    <span className="text-xs text-gray-400">{loadError}</span>
+                    <button
+                      className="text-xs text-blue-500 hover:underline dark:text-blue-300"
+                      onClick={() => getDBAndSetTabs(query)}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : tagFilter ? (
                   <div className="flex flex-col gap-1">
                     <span>
                       No tabs tagged "{tagFilter}"{query ? ` matching "${query}"` : ''}

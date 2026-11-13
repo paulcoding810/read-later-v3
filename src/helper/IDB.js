@@ -73,90 +73,122 @@ export default class IndexedDBWrapper {
 
   async add(data) {
     return new Promise(async (resolve, reject) => {
-      const store = await this.getTransaction('readwrite')
-      const request = store.add(data)
+      try {
+        const store = await this.getTransaction('readwrite')
+        const request = store.add(data)
 
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      } catch (error) {
+        reject(error)
+      }
     })
   }
 
   async get(id) {
     return new Promise(async (resolve, reject) => {
-      const store = await this.getTransaction('readonly')
-      const request = store.get(id)
+      try {
+        const store = await this.getTransaction('readonly')
+        const request = store.get(id)
 
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      } catch (error) {
+        reject(error)
+      }
     })
   }
 
   async getByIndex(value) {
     return new Promise(async (resolve, reject) => {
-      const store = await this.getTransaction('readonly')
-      const indexName = this.indexes.length > 0 ? this.indexes[0].name : null
-      if (!indexName) {
-        console.error('No index defined for getByIndex')
-        return resolve(null)
-      }
-      const index = store.index(indexName)
-      const request = index.get(value)
+      try {
+        const store = await this.getTransaction('readonly')
+        const indexName = this.indexes.length > 0 ? this.indexes[0].name : null
+        if (!indexName) {
+          console.error('No index defined for getByIndex')
+          return resolve(null)
+        }
+        const index = store.index(indexName)
+        const request = index.get(value)
 
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => {
-        console.error('getByIndex failed', indexName, value, request.error)
-        resolve(null)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => {
+          console.error('getByIndex failed', indexName, value, request.error)
+          resolve(null)
+        }
+      } catch (error) {
+        reject(error)
       }
     })
   }
 
   async getAll() {
     return new Promise(async (resolve, reject) => {
-      const store = await this.getTransaction('readonly')
-      const request = store.getAll()
+      try {
+        const store = await this.getTransaction('readonly')
+        const request = store.getAll()
 
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      } catch (error) {
+        reject(error)
+      }
     })
   }
 
   async update(data) {
     return new Promise(async (resolve, reject) => {
-      const store = await this.getTransaction('readwrite')
-      const request = store.put(data)
+      try {
+        const store = await this.getTransaction('readwrite')
+        const request = store.put(data)
 
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      } catch (error) {
+        reject(error)
+      }
     })
   }
 
   async delete(id) {
     return new Promise(async (resolve, reject) => {
-      const store = await this.getTransaction('readwrite')
-      const request = store.delete(id)
+      try {
+        const store = await this.getTransaction('readwrite')
+        const request = store.delete(id)
 
-      request.onsuccess = () => resolve(true)
-      request.onerror = () => reject(request.error)
+        request.onsuccess = () => resolve(true)
+        request.onerror = () => reject(request.error)
+      } catch (error) {
+        reject(error)
+      }
     })
   }
 
   async count() {
     return new Promise(async (resolve, reject) => {
-      const store = await this.getTransaction('readonly')
-      const request = store.count()
+      try {
+        const store = await this.getTransaction('readonly')
+        const request = store.count()
 
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      } catch (error) {
+        reject(error)
+      }
     })
   }
 
   async clear() {
     return new Promise(async (resolve, reject) => {
-      const store = await this.getTransaction('readwrite')
-      const request = store.clear()
+      try {
+        const store = await this.getTransaction('readwrite')
+        const request = store.clear()
 
-      request.onsuccess = () => resolve(true)
-      request.onerror = () => reject(request.error)
+        request.onsuccess = () => resolve(true)
+        request.onerror = () => reject(request.error)
+      } catch (error) {
+        reject(error)
+      }
     })
   }
 
