@@ -21,3 +21,6 @@
 
 # secrets
 secrets.*.js
+
+# qa agent artifacts
+/qa
