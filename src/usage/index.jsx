@@ -251,11 +251,15 @@ function Usage() {
             matching <em>both</em>, not either.
           </Row>
           <Row trigger={<Key>=</Key>}>
-            Exact match, no fuzziness — <strong>=rust</strong> is the typed equivalent of clicking
-            the <strong>rust</strong> tag.
+            Exact match, no fuzziness. <strong>=rust</strong> is the quickest way to reach a tag,
+            though it is not identical to clicking the chip — it also matches a tab whose title or
+            URL is exactly <strong>rust</strong>. Only one tag at a time:{' '}
+            <strong>=rust =docs</strong> finds nothing, even for a tab carrying both.
           </Row>
           <Row trigger={<Key>!</Key>}>
-            Exclude. <strong>rust !book</strong> finds rust entries that aren't about books.
+            Exclude. <strong>rust !book</strong> finds rust entries that aren't about books, and{' '}
+            <strong>!done</strong> on its own hides everything tagged <strong>done</strong>. It
+            matches titles and URLs too, so a tab titled "Done deal" is hidden as well.
           </Row>
           <Row trigger={<Key>|</Key>}>
             Either. <strong>rust | docs</strong> finds entries matching one or the other.

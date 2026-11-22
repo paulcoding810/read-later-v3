@@ -3,6 +3,7 @@ import colors from 'tailwindcss/colors'
 import { groupDB, readLaterDB } from '../helper'
 import { setBadge, setBadgeBackground } from '../utils/badge'
 import { isFirefox } from '../utils/browser'
+import { excludeTerms, splitQuery } from '../utils/search'
 import { normalizeTags } from '../utils/tags'
 import { createTab, getCurrentWindowTabsInfo } from '../utils/tabs'
 import devDB from './devdb'
@@ -335,9 +336,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     case messages.SEARCH_TABS:
       whenReady()
         .then(() => {
-          const query = request.query?.trim()
-          const tabs = query ? fuse.search(query).map((result) => result.item) : rows
-          sendResponse({ success: true, tabs })
+          const { positive, excluded } = splitQuery(request.query?.trim())
+          const matched = positive ? fuse.search(positive).map((result) => result.item) : rows
+          sendResponse({ success: true, tabs: excludeTerms(matched, excluded) })
         })
         .catch((err) => {
           logError(err)
