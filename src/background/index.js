@@ -237,6 +237,24 @@ async function updateTabTags(id, tags) {
   return next
 }
 
+async function saveGroups(groups) {
+  if (!Array.isArray(groups)) throw new Error('Root must be an array')
+
+  const names = new Set()
+  const records = groups.map((group) => {
+    if (!group?.name || typeof group.name !== 'string')
+      throw new Error('Each group must have a "name" string')
+    if (!Array.isArray(group.urls)) throw new Error('Each group must have a "urls" array')
+    if (names.has(group.name)) throw new Error(`Duplicate group name "${group.name}"`)
+
+    names.add(group.name)
+    return { name: group.name, urls: group.urls }
+  })
+
+  await groupDB.replaceAll(records)
+  return records
+}
+
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === 'install') {
     await openWindowsFirefoxShortcutWarning()
@@ -329,6 +347,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     case messages.GET_GROUPS:
       groupDB
         .getAll()
+        .then((groups) => {
+          sendResponse({ success: true, groups })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.SAVE_GROUPS:
+      saveGroups(request.groups)
         .then((groups) => {
           sendResponse({ success: true, groups })
         })

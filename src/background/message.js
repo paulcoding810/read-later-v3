@@ -11,6 +11,7 @@ export const messages = {
   SEARCH_TABS: 'search_tabs',
   OPEN_GROUP_URLS: 'open_group_urls',
   GET_GROUPS: 'get_groups',
+  SAVE_GROUPS: 'save_groups',
 }
 
 export const commands = {

@@ -178,6 +178,29 @@ export default class IndexedDBWrapper {
     })
   }
 
+  /**
+   * Swap the whole store in one transaction, so a rejected add rolls the clear back.
+   */
+  async replaceAll(records) {
+    if (!this.db) await this.open()
+
+    return new Promise((resolve, reject) => {
+      try {
+        const transaction = this.db.transaction(this.storeName, 'readwrite')
+        const store = transaction.objectStore(this.storeName)
+
+        store.clear()
+        for (const record of records) store.add(record)
+
+        transaction.oncomplete = () => resolve(records.length)
+        transaction.onerror = () => reject(transaction.error)
+        transaction.onabort = () => reject(transaction.error)
+      } catch (error) {
+        reject(error)
+      }
+    })
+  }
+
   async clear() {
     return new Promise(async (resolve, reject) => {
       try {

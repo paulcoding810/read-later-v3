@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { groupDB } from '../helper'
+import { messages } from '../background/message'
 
 export default function GroupEditor({ groups, setGroups, goBack }) {
   const [json, setJson] = useState(JSON.stringify(groups, null, 2))
@@ -8,23 +8,15 @@ export default function GroupEditor({ groups, setGroups, goBack }) {
   const handleSave = async () => {
     try {
       const parsed = JSON.parse(json)
-      if (!Array.isArray(parsed)) throw new Error('Root must be an array')
+      const response = await new Promise((resolve) => {
+        chrome.runtime.sendMessage({ type: messages.SAVE_GROUPS, groups: parsed }, resolve)
+      })
 
-      for (const group of parsed) {
-        if (!group.name || typeof group.name !== 'string')
-          throw new Error('Each group must have a "name" string')
-        if (!Array.isArray(group.urls)) throw new Error('Each group must have a "urls" array')
+      if (!response?.success) {
+        throw new Error(response?.error ?? chrome.runtime.lastError?.message ?? 'No response')
       }
 
-      const existing = await groupDB.getAll()
-      for (const g of existing) {
-        await groupDB.delete(g.id)
-      }
-      for (const group of parsed) {
-        await groupDB.add({ name: group.name, urls: group.urls })
-      }
-
-      setGroups(parsed)
+      setGroups(response.groups)
       goBack()
     } catch (err) {
       setError(err.message)

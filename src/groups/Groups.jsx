@@ -15,12 +15,12 @@ function openInNewTab() {
 }
 
 async function getGroupsDatabase() {
-  return await new Promise((resolve) => {
+  return await new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({ type: messages.GET_GROUPS }, (response) => {
       if (response?.success) {
         resolve(response.groups)
       } else {
-        resolve([])
+        reject(new Error(response?.error ?? chrome.runtime.lastError?.message ?? 'No response'))
       }
     })
   })
@@ -36,9 +36,23 @@ const sampleGroups = [
 export default function Groups({ setShowsGroups, darkMode }) {
   const [groups, setGroups] = useState([])
   const [editing, setEditing] = useState(false)
+  const [loadError, setLoadError] = useState(null)
+
+  function loadGroups() {
+    return getGroupsDatabase()
+      .then((data) => {
+        setGroups(data)
+        setLoadError(null)
+      })
+      .catch((error) => {
+        // Never fall back to an empty list: saving from that state would replace the
+        // real groups with whatever the editor was prefilled with.
+        setLoadError(error.message)
+      })
+  }
 
   function backFromEditor() {
-    getGroupsDatabase().then(setGroups)
+    loadGroups()
     setEditing(false)
   }
 
@@ -54,7 +68,7 @@ export default function Groups({ setShowsGroups, darkMode }) {
   }, [])
 
   useEffect(() => {
-    getGroupsDatabase().then(setGroups)
+    loadGroups()
   }, [])
 
   return (
@@ -70,7 +84,7 @@ export default function Groups({ setShowsGroups, darkMode }) {
         )}
         <span className="text-sm text-gray-100 dark:text-gray-300">Groups</span>
         <div className="flex-1" />
-        {!editing && (
+        {!editing && !loadError && (
           <button
             onClick={() => setEditing(true)}
             className="flex items-center gap-1 rounded-sm px-2 py-1 text-sm text-gray-100 hover:bg-blue-400 dark:text-gray-300 dark:hover:bg-blue-700"
@@ -92,6 +106,14 @@ export default function Groups({ setShowsGroups, darkMode }) {
           setGroups={(newGroups) => setGroups(newGroups)}
           goBack={backFromEditor}
         />
+      ) : loadError ? (
+        <div className="flex flex-col items-start gap-2 p-4 text-sm text-gray-500 dark:text-gray-400">
+          <span>Could not read your groups</span>
+          <span className="text-xs text-gray-400">{loadError}</span>
+          <button className="text-xs text-blue-500 hover:underline" onClick={loadGroups}>
+            Try again
+          </button>
+        </div>
       ) : groups.length === 0 ? (
         <div className="flex flex-col gap-3 p-4 text-gray-500 dark:text-gray-400">
           <div className="text-sm">No groups added. Sample group:</div>
