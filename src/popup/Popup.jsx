@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import colors from 'tailwindcss/colors'
 import packageData from '../../package.json'
 import AddIcon from '../assets/circle_plus.svg?react'
 import CloseIcon from '../assets/close.svg?react'
@@ -21,6 +20,7 @@ import Groups from '../groups/Groups'
 import '../tailwind.css'
 import { iconCacheDB } from '../helper'
 import { setBadge, setBadgeBackground } from '../utils/badge'
+import { BADGE_DEFAULT } from '../utils/colors'
 import { isFirefox } from '../utils/browser'
 import { save2Json } from '../utils/file'
 import { createTab, getCurrentWindowTabs, resetIconCache } from '../utils/tabs'
@@ -199,7 +199,7 @@ export function Popup() {
   const updateBadge = async () => {
     const count = await getCount()
     setBadge(count)
-    setBadgeBackground(colors.blue[500])
+    setBadgeBackground(BADGE_DEFAULT)
   }
 
   useEffect(() => {

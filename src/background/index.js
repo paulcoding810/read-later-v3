@@ -1,7 +1,7 @@
 import Fuse from 'fuse.js'
-import colors from 'tailwindcss/colors'
 import { groupDB, readLaterDB } from '../helper'
 import { setBadge, setBadgeBackground } from '../utils/badge'
+import { BADGE_DEFAULT, BADGE_DUPLICATE, BADGE_SAVED } from '../utils/colors'
 import { isFirefox } from '../utils/browser'
 import { excludeTerms, splitQuery } from '../utils/search'
 import { normalizeTags } from '../utils/tags'
@@ -74,7 +74,7 @@ async function openWindowsFirefoxShortcutWarning() {
 const updateBadge = async () => {
   const count = await readLaterDB.count()
   setBadge(String(count))
-  setBadgeBackground(colors.blue[500])
+  setBadgeBackground(BADGE_DEFAULT)
 }
 
 function logStorageChange(changes, areaName) {
@@ -152,9 +152,9 @@ async function getAndSaveTabsToReadLater() {
       const tab = tabs[index]
       if (await tabExisted(tab.url)) {
         console.log('Tab existed', tab)
-        setBadgeBackground(colors.orange[500])
+        setBadgeBackground(BADGE_DUPLICATE)
       } else {
-        setBadgeBackground(colors.green[500], tab.id)
+        setBadgeBackground(BADGE_SAVED, tab.id)
         const { url, title, date } = tab
         const id = await readLaterDB.add({ url, title, date })
         indexAdd({ url, title, date, id })
@@ -274,20 +274,29 @@ async function saveGroups(groups) {
   return records
 }
 
+// onInstalled fires on every reload of an unpacked extension, so only seed into an
+// empty store — re-adding the fixtures trips the unique name and url indexes.
+async function seedDevData() {
+  if (isProd) return
+
+  try {
+    if ((await groupDB.count()) === 0) {
+      for (const group of devDB.groups) await groupDB.add(group)
+    }
+    if ((await readLaterDB.count()) === 0) {
+      for (const tab of devDB.read_later) await readLaterDB.add(tab)
+    }
+  } catch (error) {
+    logError(error)
+  }
+}
+
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === 'install') {
     await openWindowsFirefoxShortcutWarning()
   }
 
-  if (!isProd) {
-    for (let group of devDB.groups) {
-      await groupDB.add(group)
-    }
-
-    for (let index = 0; index < devDB.read_later.length; index += 1) {
-      await readLaterDB.add(devDB.read_later[index])
-    }
-  }
+  await seedDevData()
 })
 
 chrome.runtime.onStartup.addListener(() => {

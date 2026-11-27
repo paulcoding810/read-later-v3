@@ -1,4 +1,4 @@
-import colors from 'tailwindcss/colors'
+import { BADGE_DEFAULT } from './colors'
 import { getCurrentTab } from './tabs'
 
 export function setBadge(text, onlyCurrent = false) {
@@ -18,7 +18,7 @@ export function setBadge(text, onlyCurrent = false) {
     })
 }
 
-export async function setBadgeBackground(color = colors.blue[500], tabId = null) {
+export async function setBadgeBackground(color = BADGE_DEFAULT, tabId = null) {
   const currentTab = await getCurrentTab()
   const id = tabId ?? currentTab?.id ?? undefined
 
