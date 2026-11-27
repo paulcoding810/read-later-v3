@@ -17,7 +17,6 @@ export async function patchManifest() {
     manifest.background.scripts = [manifest.background.service_worker]
     delete manifest.background.service_worker
   }
-  manifest.background.scripts.push('uninstallHandler.js')
 
   if (manifest.permissions?.includes('sidePanel')) {
     manifest.permissions = manifest.permissions.filter((permission) => permission !== 'sidePanel')
