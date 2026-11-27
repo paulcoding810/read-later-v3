@@ -238,6 +238,24 @@ async function updateTabTags(id, tags) {
   return next
 }
 
+async function addUrlsToGroup(name, urls) {
+  const groupName = typeof name === 'string' ? name.trim() : ''
+  if (!groupName) throw new Error('Pick a group name')
+
+  const incoming = [...new Set((urls ?? []).filter((url) => typeof url === 'string' && url))]
+  if (incoming.length === 0) throw new Error('No tabs to add')
+
+  const existing = await groupDB.getByIndex(groupName)
+  if (!existing) {
+    await groupDB.add({ name: groupName, urls: incoming })
+    return { name: groupName, added: incoming.length, total: incoming.length }
+  }
+
+  const merged = [...new Set([...existing.urls, ...incoming])]
+  await groupDB.update({ ...existing, urls: merged })
+  return { name: groupName, added: merged.length - existing.urls.length, total: merged.length }
+}
+
 async function saveGroups(groups) {
   if (!Array.isArray(groups)) throw new Error('Root must be an array')
 
@@ -350,6 +368,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         .getAll()
         .then((groups) => {
           sendResponse({ success: true, groups })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.ADD_TO_GROUP:
+      addUrlsToGroup(request.name, request.urls)
+        .then((result) => {
+          sendResponse({ success: true, result })
         })
         .catch((err) => {
           logError(err)

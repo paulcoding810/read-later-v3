@@ -12,6 +12,7 @@ export const messages = {
   OPEN_GROUP_URLS: 'open_group_urls',
   GET_GROUPS: 'get_groups',
   SAVE_GROUPS: 'save_groups',
+  ADD_TO_GROUP: 'add_to_group',
 }
 
 export const commands = {

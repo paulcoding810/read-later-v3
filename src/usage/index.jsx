@@ -197,6 +197,17 @@ function Usage() {
           </Row>
           <Row
             trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                Add Selected to Group…
+              </span>
+            }
+          >
+            Puts those same open tabs into a group. Pick an existing one or type a new name — the
+            URLs are added to whatever the group already holds, and a URL it already has is not
+            repeated.
+          </Row>
+          <Row
+            trigger={
               <span className="text-sm text-gray-700 dark:text-gray-300">Download Backup</span>
             }
           >

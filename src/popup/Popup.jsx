@@ -101,6 +101,20 @@ const updateTabTagsInDB = async (id, tags) => {
   })
 }
 
+const getGroups = async () => {
+  return await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: messages.GET_GROUPS }, (response) => {
+      resolve(response?.success ? response.groups : [])
+    })
+  })
+}
+
+const addUrlsToGroup = async (name, urls) => {
+  return await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: messages.ADD_TO_GROUP, name, urls }, resolve)
+  })
+}
+
 const getCount = async () => {
   return await new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: messages.GET_COUNT }, (response) => {
@@ -124,6 +138,9 @@ export function Popup() {
   const [tagFilter, setTagFilter] = useState(null)
   const isFirstLoad = useRef(true)
   const [loadError, setLoadError] = useState(null)
+  const [picker, setPicker] = useState(null)
+  const [newGroup, setNewGroup] = useState('')
+  const [pickerError, setPickerError] = useState(null)
 
   const getDBAndSetTabs = useCallback(async (query) => {
     setIsLoading(true)
@@ -153,6 +170,25 @@ export function Popup() {
     const saved = await updateTabTagsInDB(tab.id, tags)
     if (!saved) {
       setTabs((current) => current.map((t) => (t.id === tab.id ? { ...t, tags: previous } : t)))
+    }
+  }
+
+  const openGroupPicker = async () => {
+    const tabs = await getCurrentWindowTabs(true)
+    const urls = tabs.map((tab) => tab.url).filter((url) => url?.startsWith('http'))
+
+    setNewGroup('')
+    setPickerError(null)
+    setPicker({ urls, groups: await getGroups() })
+  }
+
+  const addToGroup = async (name) => {
+    const response = await addUrlsToGroup(name, picker.urls)
+    if (response?.success) {
+      setPicker(null)
+      setExpanded(false)
+    } else {
+      setPickerError(response?.error ?? chrome.runtime.lastError?.message ?? 'No response')
     }
   }
 
@@ -309,99 +345,151 @@ export function Popup() {
           <button
             aria-label="Close menu"
             className="fixed inset-0 z-40 cursor-default"
-            onClick={() => setExpanded(false)}
+            onClick={() => {
+              setExpanded(false)
+              setPicker(null)
+            }}
           />
           <div className="absolute top-14 right-2 z-50 flex flex-col items-stretch gap-1 rounded-lg border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-600 dark:bg-gray-800">
-            <MenuItem
-              icon={
-                <AddIcon
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-blue-500 dark:text-blue-300 [&_*]:stroke-current"
+            {picker ? (
+              <>
+                <div className="px-3 py-1 text-xs text-gray-500 dark:text-gray-400">
+                  Add {picker.urls.length} {picker.urls.length === 1 ? 'tab' : 'tabs'} to
+                </div>
+
+                {picker.groups.map((group) => (
+                  <MenuItem
+                    key={group.name}
+                    icon={<GroupsIcon aria-hidden="true" className={menuIcon} />}
+                    label={group.name}
+                    hint={`${group.urls.length} already in this group`}
+                    onClick={() => addToGroup(group.name)}
+                  />
+                ))}
+
+                <input
+                  autoFocus
+                  value={newGroup}
+                  placeholder="New group…"
+                  className="mx-1 rounded-sm border border-gray-300 px-2 py-1 text-sm outline-hidden dark:border-gray-600 dark:bg-gray-900"
+                  onChange={(e) => setNewGroup(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && newGroup.trim()) addToGroup(newGroup)
+                    if (e.key === 'Escape') setPicker(null)
+                  }}
                 />
-              }
-              label="Save Selected Tabs"
-              hint="Every tab selected in this window — just the current one if you have not multi-selected"
-              onClick={() => {
-                chrome.runtime.sendMessage({ type: messages.ADD_TAB }, (response) => {
-                  if (response?.success) {
-                    getDBAndSetTabs(query)
+
+                {pickerError && <div className="px-3 py-1 text-xs text-red-500">{pickerError}</div>}
+
+                <MenuDivider />
+
+                <MenuItem
+                  icon={<CloseIcon aria-hidden="true" className={menuIcon} />}
+                  label="Cancel"
+                  onClick={() => setPicker(null)}
+                />
+              </>
+            ) : (
+              <>
+                <MenuItem
+                  icon={
+                    <AddIcon
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-blue-500 dark:text-blue-300 [&_*]:stroke-current"
+                    />
                   }
-                  setExpanded(false)
-                })
-              }}
-            />
-
-            <MenuItem
-              icon={<CopyIcon aria-hidden="true" className={menuIcon} />}
-              label="Copy Selected Tab URLs"
-              hint="Copies those same tabs' URLs to the clipboard as JSON — not your saved list"
-              onClick={() => {
-                copyTabUrl()
-                setExpanded(false)
-              }}
-            />
-
-            <MenuDivider />
-
-            <MenuItem
-              icon={<DownloadIcon aria-hidden="true" className={menuIcon} />}
-              label="Download Backup"
-              hint="Your whole reading list and every group, as a JSON file"
-              onClick={() => {
-                exportJson()
-                setExpanded(false)
-              }}
-            />
-
-            <MenuItem
-              icon={<UploadIcon aria-hidden="true" className={menuIcon} />}
-              label="Restore Backup…"
-              hint="Opens a page where you can pick a backup file to merge back in"
-              onClick={() => {
-                openBackupPage()
-                setExpanded(false)
-              }}
-            />
-
-            <MenuItem
-              icon={
-                <DeleteIcon
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-red-500 dark:text-red-300 [&_path]:fill-current"
+                  label="Save Selected Tabs"
+                  hint="Every tab selected in this window — just the current one if you have not multi-selected"
+                  onClick={() => {
+                    chrome.runtime.sendMessage({ type: messages.ADD_TAB }, (response) => {
+                      if (response?.success) {
+                        getDBAndSetTabs(query)
+                      }
+                      setExpanded(false)
+                    })
+                  }}
                 />
-              }
-              label="Clear Icon Cache"
-              hint="Drops saved favicons — they come back as rows load again"
-              onClick={async () => {
-                await iconCacheDB.clear()
-                resetIconCache()
-                setExpanded(false)
-              }}
-            />
 
-            <MenuDivider />
+                <MenuItem
+                  icon={<CopyIcon aria-hidden="true" className={menuIcon} />}
+                  label="Copy Selected Tab URLs"
+                  hint="Copies those same tabs' URLs to the clipboard as JSON — not your saved list"
+                  onClick={() => {
+                    copyTabUrl()
+                    setExpanded(false)
+                  }}
+                />
 
-            <MenuItem
-              icon={<OpenInNewIcon aria-hidden="true" className={menuIcon} />}
-              label="Shortcuts"
-              hint="Opens the full list of keys and click actions in a new tab"
-              onClick={() => {
-                openUsagePage()
-                setExpanded(false)
-              }}
-            />
+                <MenuItem
+                  icon={<GroupsIcon aria-hidden="true" className={menuIcon} />}
+                  label="Add Selected to Group…"
+                  hint="Puts those same open tabs' URLs into a group, keeping what is already there"
+                  onClick={openGroupPicker}
+                />
 
-            <MenuItem
-              icon={
-                darkMode ? (
-                  <DarkMode aria-hidden="true" className={menuIcon} />
-                ) : (
-                  <LightMode aria-hidden="true" className={menuIcon} />
-                )
-              }
-              label={darkMode ? 'Light Mode' : 'Dark Mode'}
-              onClick={toggleDarkMode}
-            />
+                <MenuDivider />
+
+                <MenuItem
+                  icon={<DownloadIcon aria-hidden="true" className={menuIcon} />}
+                  label="Download Backup"
+                  hint="Your whole reading list and every group, as a JSON file"
+                  onClick={() => {
+                    exportJson()
+                    setExpanded(false)
+                  }}
+                />
+
+                <MenuItem
+                  icon={<UploadIcon aria-hidden="true" className={menuIcon} />}
+                  label="Restore Backup…"
+                  hint="Opens a page where you can pick a backup file to merge back in"
+                  onClick={() => {
+                    openBackupPage()
+                    setExpanded(false)
+                  }}
+                />
+
+                <MenuItem
+                  icon={
+                    <DeleteIcon
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-red-500 dark:text-red-300 [&_path]:fill-current"
+                    />
+                  }
+                  label="Clear Icon Cache"
+                  hint="Drops saved favicons — they come back as rows load again"
+                  onClick={async () => {
+                    await iconCacheDB.clear()
+                    resetIconCache()
+                    setExpanded(false)
+                  }}
+                />
+
+                <MenuDivider />
+
+                <MenuItem
+                  icon={<OpenInNewIcon aria-hidden="true" className={menuIcon} />}
+                  label="Shortcuts"
+                  hint="Opens the full list of keys and click actions in a new tab"
+                  onClick={() => {
+                    openUsagePage()
+                    setExpanded(false)
+                  }}
+                />
+
+                <MenuItem
+                  icon={
+                    darkMode ? (
+                      <DarkMode aria-hidden="true" className={menuIcon} />
+                    ) : (
+                      <LightMode aria-hidden="true" className={menuIcon} />
+                    )
+                  }
+                  label={darkMode ? 'Light Mode' : 'Dark Mode'}
+                  onClick={toggleDarkMode}
+                />
+              </>
+            )}
 
             {/* custom firefox version */}
             <button
