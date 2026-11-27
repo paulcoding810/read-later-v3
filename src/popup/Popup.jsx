@@ -101,6 +101,18 @@ const updateTabTagsInDB = async (id, tags) => {
   })
 }
 
+const removeTabsFromDB = async (ids) => {
+  return await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: messages.REMOVE_TABS, ids }, resolve)
+  })
+}
+
+const addTagsToTabsInDB = async (ids, tags) => {
+  return await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: messages.ADD_TAGS, ids, tags }, resolve)
+  })
+}
+
 const getGroups = async () => {
   return await new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: messages.GET_GROUPS }, (response) => {
@@ -141,6 +153,8 @@ export function Popup() {
   const [picker, setPicker] = useState(null)
   const [newGroup, setNewGroup] = useState('')
   const [pickerError, setPickerError] = useState(null)
+  const [selected, setSelected] = useState(() => new Set())
+  const [bulkTag, setBulkTag] = useState('')
 
   const getDBAndSetTabs = useCallback(async (query) => {
     setIsLoading(true)
@@ -190,6 +204,49 @@ export function Popup() {
     } else {
       setPickerError(response?.error ?? chrome.runtime.lastError?.message ?? 'No response')
     }
+  }
+
+  const toggleSelected = (id) => {
+    setSelected((current) => {
+      const next = new Set(current)
+      next.has(id) ? next.delete(id) : next.add(id)
+      return next
+    })
+  }
+
+  const selectedTabs = () => tabs.filter((tab) => selected.has(tab.id))
+
+  const removeSelected = async () => {
+    const ids = [...selected]
+    setTabs((current) => current.filter((tab) => !selected.has(tab.id)))
+    setSelected(new Set())
+
+    await removeTabsFromDB(ids)
+    await updateBadge()
+  }
+
+  const tagSelected = async () => {
+    const ids = [...selected]
+    const response = await addTagsToTabsInDB(ids, bulkTag)
+    if (!response?.success) return
+
+    const added = response.result.tags
+    setTabs((current) =>
+      current.map((tab) =>
+        selected.has(tab.id)
+          ? { ...tab, tags: [...new Set([...(tab.tags ?? []), ...added])] }
+          : tab,
+      ),
+    )
+    setBulkTag('')
+    setSelected(new Set())
+  }
+
+  const groupSelected = async () => {
+    setNewGroup('')
+    setPickerError(null)
+    setExpanded(true)
+    setPicker({ urls: selectedTabs().map((tab) => tab.url), groups: await getGroups() })
   }
 
   const handleTagClick = (tag) => {
@@ -259,6 +316,50 @@ export function Popup() {
             />
           </button>
         </div>
+        {selected.size > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-gray-500 dark:text-gray-400">{selected.size} selected</span>
+
+            <input
+              value={bulkTag}
+              placeholder="tag these…"
+              className="w-24 rounded-full border border-gray-300 px-2 py-0.5 text-xs outline-hidden dark:border-gray-600 dark:bg-gray-800"
+              onChange={(e) => setBulkTag(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && bulkTag.trim()) tagSelected()
+                if (e.key === 'Escape') setBulkTag('')
+              }}
+            />
+
+            <button
+              className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-blue-100 dark:bg-gray-700 dark:hover:bg-blue-900/50"
+              onClick={groupSelected}
+            >
+              Add to group
+            </button>
+            <button
+              className="rounded-full bg-gray-100 px-2 py-0.5 text-red-600 hover:bg-red-100 dark:bg-gray-700 dark:text-red-300 dark:hover:bg-red-900/40"
+              onClick={removeSelected}
+            >
+              Delete
+            </button>
+
+            {visibleTabs.length > selected.size && (
+              <button
+                className="text-blue-500 hover:underline dark:text-blue-300"
+                onClick={() => setSelected(new Set(visibleTabs.map((tab) => tab.id)))}
+              >
+                Select all {visibleTabs.length}
+              </button>
+            )}
+            <button
+              className="text-gray-500 hover:underline dark:text-gray-400"
+              onClick={() => setSelected(new Set())}
+            >
+              Clear
+            </button>
+          </div>
+        )}
         {tagFilter && (
           <div className="flex items-center">
             <span className="flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900/50 dark:text-blue-200">
@@ -335,6 +436,8 @@ export function Popup() {
               onRemove={() => removeTab(tab)}
               onTagsChange={(tags) => handleTagsChange(tab, tags)}
               onTagClick={handleTagClick}
+              selected={selected.has(tab.id)}
+              onToggleSelect={() => toggleSelected(tab.id)}
             />
           ))}
         </div>

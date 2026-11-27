@@ -149,6 +149,40 @@ function Usage() {
         </Section>
 
         <Section
+          title="Selecting several at once"
+          description="Every row has a checkbox at its left edge, shown when you hover it."
+        >
+          <Row
+            trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Tick a row</span>}
+          >
+            A bar appears under the search box with what you can do to the selection. Selected rows
+            stay selected while you search or change the tag filter, so you can gather things from
+            several views before acting.
+          </Row>
+          <Row
+            trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Select all N</span>}
+          >
+            Ticks everything currently shown — filter first, then select all, to act on just that
+            set.
+          </Row>
+          <Row
+            trigger={<span className="text-sm text-gray-700 dark:text-gray-300">tag these…</span>}
+          >
+            Adds the tags to every selected row, keeping the tags they already carry. Spaces
+            separate several, the same as the per-row input.
+          </Row>
+          <Row
+            trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Add to group</span>}
+          >
+            Puts the selected tabs' URLs into a group you pick or name.
+          </Row>
+          <Row trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Delete</span>}>
+            Removes every selected row. There is no undo, so take a backup first if you are clearing
+            out a lot.
+          </Row>
+        </Section>
+
+        <Section
           title="Tags"
           description="Free-form labels on a saved tab. They are lowercased, so Work and work are the same tag."
         >

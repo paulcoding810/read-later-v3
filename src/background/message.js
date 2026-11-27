@@ -13,6 +13,8 @@ export const messages = {
   GET_GROUPS: 'get_groups',
   SAVE_GROUPS: 'save_groups',
   ADD_TO_GROUP: 'add_to_group',
+  REMOVE_TABS: 'remove_tabs',
+  ADD_TAGS: 'add_tags',
 }
 
 export const commands = {

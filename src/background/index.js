@@ -238,6 +238,49 @@ async function updateTabTags(id, tags) {
   return next
 }
 
+function selectedIds(ids) {
+  const list = Array.isArray(ids) ? ids.filter((id) => Number.isFinite(id)) : []
+  if (list.length === 0) throw new Error('Nothing selected')
+  return [...new Set(list)]
+}
+
+async function removeTabs(ids) {
+  let removed = 0
+
+  for (const id of selectedIds(ids)) {
+    try {
+      await readLaterDB.delete(id)
+      indexRemove(id)
+      removed += 1
+    } catch (error) {
+      logError(error)
+    }
+  }
+
+  await updateBadge()
+  return { removed }
+}
+
+async function addTagsToTabs(ids, tags) {
+  const list = selectedIds(ids)
+  const incoming = normalizeTags(tags)
+  if (incoming.length === 0) throw new Error('No tags to add')
+
+  let updated = 0
+
+  for (const id of list) {
+    const existing = await readLaterDB.get(id)
+    if (!existing) continue
+
+    const next = { ...existing, tags: normalizeTags([...(existing.tags ?? []), ...incoming]) }
+    await readLaterDB.update(next)
+    indexUpdate(next)
+    updated += 1
+  }
+
+  return { updated, tags: incoming }
+}
+
 async function addUrlsToGroup(name, urls) {
   const groupName = typeof name === 'string' ? name.trim() : ''
   if (!groupName) throw new Error('Pick a group name')
@@ -377,6 +420,26 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         .getAll()
         .then((groups) => {
           sendResponse({ success: true, groups })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.REMOVE_TABS:
+      removeTabs(request.ids)
+        .then((result) => {
+          sendResponse({ success: true, result })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.ADD_TAGS:
+      addTagsToTabs(request.ids, request.tags)
+        .then((result) => {
+          sendResponse({ success: true, result })
         })
         .catch((err) => {
           logError(err)

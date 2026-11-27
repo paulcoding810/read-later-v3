@@ -7,7 +7,17 @@ import { absoluteDate, relativeDate } from '../utils/date'
 import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTags } from '../utils/tags'
 import { createTab, getIcon, s2IconUrl } from '../utils/tabs'
 
-export default function Tab({ title, url, date, tags = [], onRemove, onTagsChange, onTagClick }) {
+export default function Tab({
+  title,
+  url,
+  date,
+  tags = [],
+  selected = false,
+  onToggleSelect,
+  onRemove,
+  onTagsChange,
+  onTagClick,
+}) {
   const [isCopied, setIsCopied] = useState(false)
   const [icon, setIcon] = useState('')
   const [failedSrc, setFailedSrc] = useState(null)
@@ -74,9 +84,28 @@ export default function Tab({ title, url, date, tags = [], onRemove, onTagsChang
 
   return (
     <div
-      className="group relative mb-1 flex cursor-pointer flex-row items-center gap-2 rounded-sm border border-gray-200 bg-white p-2 text-black transition-colors hover:border-gray-300 hover:bg-gray-50 active:bg-blue-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-gray-600 dark:hover:bg-gray-700 dark:active:bg-blue-950/40"
+      className={`group relative mb-1 flex cursor-pointer flex-row items-center gap-2 rounded-sm border p-2 text-black transition-colors hover:border-gray-300 hover:bg-gray-50 active:bg-blue-50 dark:text-gray-200 dark:hover:border-gray-600 dark:hover:bg-gray-700 dark:active:bg-blue-950/40 ${
+        selected
+          ? 'border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30'
+          : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
+      }`}
       onClick={handleClick}
     >
+      <button
+        aria-label={selected ? 'Deselect' : 'Select'}
+        aria-pressed={selected}
+        onClick={(e) => {
+          e.stopPropagation()
+          onToggleSelect()
+        }}
+        className={`flex size-4 shrink-0 items-center justify-center rounded-xs border transition-opacity ${
+          selected
+            ? 'border-blue-500 bg-blue-500 text-white opacity-100'
+            : 'border-gray-300 opacity-0 group-hover:opacity-100 dark:border-gray-500'
+        }`}
+      >
+        {selected && <CheckIcon className="size-3" />}
+      </button>
       {iconSrc ? (
         <img
           className="h-6 w-6 shrink-0"
@@ -95,7 +124,9 @@ export default function Tab({ title, url, date, tags = [], onRemove, onTagsChang
           {title}
         </div>
         <div className="flex items-baseline gap-1.5 text-xs text-gray-500 dark:text-gray-300">
-          <span className="overflow-hidden text-ellipsis whitespace-nowrap">{url}</span>
+          <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
+            {url}
+          </span>
           {saved && (
             <span title={absoluteDate(date)} className="shrink-0 text-gray-400 dark:text-gray-500">
               {saved}
