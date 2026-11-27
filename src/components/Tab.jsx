@@ -3,10 +3,11 @@ import CloseIcon from '../assets/close.svg?react'
 import CopyIcon from '../assets/copy.svg?react'
 import CheckIcon from '../assets/check.svg?react'
 import AddIcon from '../assets/add.svg?react'
+import { absoluteDate, relativeDate } from '../utils/date'
 import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTags } from '../utils/tags'
 import { createTab, getIcon, s2IconUrl } from '../utils/tabs'
 
-export default function Tab({ title, url, tags = [], onRemove, onTagsChange, onTagClick }) {
+export default function Tab({ title, url, date, tags = [], onRemove, onTagsChange, onTagClick }) {
   const [isCopied, setIsCopied] = useState(false)
   const [icon, setIcon] = useState('')
   const [failedSrc, setFailedSrc] = useState(null)
@@ -29,6 +30,7 @@ export default function Tab({ title, url, tags = [], onRemove, onTagsChange, onT
   // resort. Tracks the failing src rather than a boolean so a late-arriving icon still
   // gets its chance to render, and so a failing fallback can't loop.
   const iconSrc = icon && icon !== failedSrc ? icon : failedSrc ? s2IconUrl(url) : ''
+  const saved = relativeDate(date)
 
   const handleClick = (event) => {
     createTab(url, false, event.shiftKey)
@@ -92,8 +94,13 @@ export default function Tab({ title, url, tags = [], onRemove, onTagsChange, onT
         >
           {title}
         </div>
-        <div className="overflow-hidden text-xs text-ellipsis whitespace-nowrap text-gray-500 dark:text-gray-300">
-          {url}
+        <div className="flex items-baseline gap-1.5 text-xs text-gray-500 dark:text-gray-300">
+          <span className="overflow-hidden text-ellipsis whitespace-nowrap">{url}</span>
+          {saved && (
+            <span title={absoluteDate(date)} className="shrink-0 text-gray-400 dark:text-gray-500">
+              {saved}
+            </span>
+          )}
         </div>
         {(tags.length > 0 || isAdding) && (
           <div

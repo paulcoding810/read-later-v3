@@ -116,7 +116,17 @@ function Usage() {
             Open in a background tab and remove the entry from the list.
           </Row>
           <Row trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Hover</span>}>
-            Reveals a copy button for the URL and a remove button, in the top-right of the row.
+            Reveals a tag button, a copy button for the URL and a remove button, in the top-right of
+            the row.
+          </Row>
+          <Row
+            trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                The age beside the URL
+              </span>
+            }
+          >
+            How long ago you saved it. Hover it for the exact date and time.
           </Row>
         </Section>
 
