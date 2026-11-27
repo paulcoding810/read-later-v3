@@ -115,6 +115,11 @@ function Usage() {
           <Row trigger={<Combo keys={['Ctrl / Alt / ⌘', 'Click']} />}>
             Open in a background tab and remove the entry from the list.
           </Row>
+          <Row trigger={<Combo keys={['Tab', 'Enter']} />}>
+            Reach a saved tab's title with <Key>Tab</Key> and press <Key>Enter</Key> to open it,
+            without using the mouse. Tabbing through a row also reveals its buttons, so you can see
+            where you are.
+          </Row>
           <Row trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Hover</span>}>
             Reveals a tag button, a copy button for the URL and a remove button, in the top-right of
             the row.

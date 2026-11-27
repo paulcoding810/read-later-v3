@@ -7,8 +7,17 @@ function openUrls(urls) {
 export default function Group({ name, urls }) {
   return (
     <div
-      className="cursor-pointer rounded-lg border bg-white p-3 transition-shadow hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
+      role="button"
+      tabIndex={0}
+      aria-label={`Open all ${urls.length} tabs in ${name}`}
+      className="cursor-pointer rounded-lg border bg-white p-3 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-800"
       onClick={() => openUrls(urls)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          openUrls(urls)
+        }
+      }}
     >
       <div className="mb-2 flex items-center gap-2">
         <h2 className="text-blue-600 dark:text-blue-300">{name}</h2>

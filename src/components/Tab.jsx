@@ -101,7 +101,7 @@ export default function Tab({
         className={`flex size-4 shrink-0 items-center justify-center rounded-xs border transition-opacity ${
           selected
             ? 'border-blue-500 bg-blue-500 text-white opacity-100'
-            : 'border-gray-300 opacity-0 group-hover:opacity-100 dark:border-gray-500'
+            : 'border-gray-300 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 dark:border-gray-500'
         }`}
       >
         {selected && <CheckIcon className="size-3" />}
@@ -117,12 +117,16 @@ export default function Tab({
         <div className="h-6 w-6 shrink-0" />
       )}
       <div className="min-w-0 flex-1">
-        <div
+        <button
           title={title}
-          className="overflow-hidden text-sm font-medium text-ellipsis whitespace-nowrap text-gray-900 dark:text-gray-100"
+          onClick={(e) => {
+            e.stopPropagation()
+            handleClick(e)
+          }}
+          className="block w-full overflow-hidden text-left text-sm font-medium text-ellipsis whitespace-nowrap text-gray-900 focus-visible:underline dark:text-gray-100"
         >
           {title}
-        </div>
+        </button>
         <div className="flex items-baseline gap-1.5 text-xs text-gray-500 dark:text-gray-300">
           <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
             {url}
@@ -182,9 +186,10 @@ export default function Tab({
           </div>
         )}
       </div>
-      <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100">
+      <div className="absolute top-1 right-1 flex gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         {tags.length < MAX_TAGS && (
           <button
+            aria-label="Add tag"
             className="dark:hover:bg-blue rounded-sm border border-gray-200 bg-white p-1 text-blue-400 shadow-sm transition-all hover:bg-blue-50 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-blue-300 dark:hover:border-blue-800"
             onClick={(e) => {
               e.stopPropagation()
@@ -195,6 +200,7 @@ export default function Tab({
           </button>
         )}
         <button
+          aria-label={isCopied ? 'URL copied' : 'Copy URL'}
           className="dark:hover:bg-blue rounded-sm border border-gray-200 bg-white p-1 text-blue-400 shadow-sm transition-all hover:bg-blue-50 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-blue-300 dark:hover:border-blue-800"
           onClick={handleCopy}
         >
@@ -205,6 +211,7 @@ export default function Tab({
           )}
         </button>
         <button
+          aria-label={`Remove ${title}`}
           className="dark:hover:bg-red rounded-sm border border-gray-200 bg-white p-1 text-red-400 shadow-sm transition-all hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:bg-gray-900 dark:text-red-300 dark:hover:border-red-800"
           onClick={(e) => {
             e.stopPropagation()
