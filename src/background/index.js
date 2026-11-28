@@ -344,6 +344,13 @@ async function deleteGroup(name) {
   return { name }
 }
 
+// Resolve ids against the store rather than the popup's list, which only holds
+// the current search results.
+async function urlsForIds(ids) {
+  const found = await Promise.all(selectedIds(ids).map((id) => readLaterDB.get(id)))
+  return found.filter(Boolean).map((tab) => tab.url)
+}
+
 async function addUrlsToGroup(name, urls) {
   const groupName = typeof name === 'string' ? name.trim() : ''
   if (!groupName) throw new Error('Pick a group name')
@@ -550,7 +557,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         })
       break
     case messages.ADD_TO_GROUP:
-      addUrlsToGroup(request.name, request.urls)
+      ;(request.ids ? urlsForIds(request.ids) : Promise.resolve(request.urls))
+        .then((urls) => addUrlsToGroup(request.name, urls))
         .then((result) => {
           sendResponse({ success: true, result })
         })

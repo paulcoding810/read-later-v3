@@ -113,4 +113,34 @@ describe('ADD_TO_GROUP', () => {
     expect(groupDB.add).not.toHaveBeenCalled()
     expect(groupDB.update).not.toHaveBeenCalled()
   })
+
+  it('resolves selected ids from the store, not from what the popup is showing', async () => {
+    readLaterDB.get.mockImplementation(
+      async (id) =>
+        ({ 1: { id: 1, url: 'https://alpha.com' }, 2: { id: 2, url: 'https://beta.com' } })[id],
+    )
+
+    // Selected under two different searches: the popup's list only held one of them.
+    const response = await new Promise((resolve) => {
+      onMessage({ type: 'add_to_group', name: 'reading', ids: [1, 2] }, {}, resolve)
+    })
+
+    expect(response.result).toMatchObject({ added: 2, total: 2 })
+    expect(groupDB.add).toHaveBeenCalledWith({
+      name: 'reading',
+      urls: ['https://alpha.com', 'https://beta.com'],
+    })
+  })
+
+  it('skips selected ids that were deleted in the meantime', async () => {
+    readLaterDB.get.mockImplementation(async (id) =>
+      id === 1 ? { id: 1, url: 'https://a.com' } : undefined,
+    )
+
+    const response = await new Promise((resolve) => {
+      onMessage({ type: 'add_to_group', name: 'reading', ids: [1, 99] }, {}, resolve)
+    })
+
+    expect(response.result).toMatchObject({ added: 1 })
+  })
 })

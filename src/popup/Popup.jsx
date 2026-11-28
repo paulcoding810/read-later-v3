@@ -128,9 +128,9 @@ const getGroups = async () => {
   })
 }
 
-const addUrlsToGroup = async (name, urls) => {
+const addToGroupInDB = async (name, { urls, ids }) => {
   return await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: messages.ADD_TO_GROUP, name, urls }, resolve)
+    chrome.runtime.sendMessage({ type: messages.ADD_TO_GROUP, name, urls, ids }, resolve)
   })
 }
 
@@ -200,12 +200,13 @@ export function Popup() {
 
     setNewGroup('')
     setPickerError(null)
-    setPicker({ urls, groups: await getGroups() })
+    setPicker({ urls, count: urls.length, groups: await getGroups() })
   }
 
   const addToGroup = async (name) => {
-    const response = await addUrlsToGroup(name, picker.urls)
+    const response = await addToGroupInDB(name, picker)
     if (response?.success) {
+      if (picker.ids) setSelected(new Set())
       setPicker(null)
       setExpanded(false)
     } else {
@@ -220,8 +221,6 @@ export function Popup() {
       return next
     })
   }
-
-  const selectedTabs = () => tabs.filter((tab) => selected.has(tab.id))
 
   const removeSelected = async () => {
     const ids = [...selected]
@@ -277,7 +276,7 @@ export function Popup() {
     setNewGroup('')
     setPickerError(null)
     setExpanded(true)
-    setPicker({ urls: selectedTabs().map((tab) => tab.url), groups: await getGroups() })
+    setPicker({ ids: [...selected], count: selected.size, groups: await getGroups() })
   }
 
   const handleTagClick = (tag) => {
@@ -497,7 +496,7 @@ export function Popup() {
             {picker ? (
               <>
                 <div className="px-3 py-1 text-xs text-gray-500 dark:text-gray-400">
-                  Add {picker.urls.length} {picker.urls.length === 1 ? 'tab' : 'tabs'} to
+                  Add {picker.count} {picker.count === 1 ? 'tab' : 'tabs'} to
                 </div>
 
                 {picker.groups.map((group) => (
