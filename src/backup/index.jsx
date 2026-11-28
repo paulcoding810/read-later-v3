@@ -6,6 +6,7 @@ import DownloadIcon from '../assets/download.svg?react'
 import { messages } from '../background/message'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { save2Json } from '../utils/file'
+import { summariseImport } from '../utils/importSummary'
 
 function sendImport(data) {
   return new Promise((resolve) => {
@@ -21,18 +22,6 @@ function exportJson() {
       save2Json(response.data)
     }
   })
-}
-
-function summarise({ tabs, groups, skipped }) {
-  const added = [
-    tabs && `${tabs} ${tabs === 1 ? 'tab' : 'tabs'}`,
-    groups && `${groups} ${groups === 1 ? 'group' : 'groups'}`,
-  ].filter(Boolean)
-
-  if (added.length === 0) {
-    return `Nothing new to add — all ${skipped} ${skipped === 1 ? 'entry was' : 'entries were'} already saved.`
-  }
-  return `Added ${added.join(' and ')}.${skipped ? ` Skipped ${skipped} already saved.` : ''}`
 }
 
 function Backup() {
@@ -52,7 +41,7 @@ function Backup() {
       const data = JSON.parse(await file.text())
       const response = await sendImport(data)
       if (response?.success) {
-        setStatus({ ok: true, message: summarise(response.result) })
+        setStatus(summariseImport(response.result))
       } else {
         setStatus({ ok: false, message: response?.error ?? 'Import failed' })
       }

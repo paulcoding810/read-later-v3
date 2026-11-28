@@ -268,8 +268,9 @@ function Usage() {
             }
           >
             Opens a page for reading one of those files back. Entries are merged, never replaced: a
-            tab whose URL you already have, or a group whose name is taken, is skipped and counted
-            in the summary.
+            tab whose URL you already have, or a group whose name is taken, is left alone. The
+            summary counts those separately from entries it could not read, and turns red if
+            anything was not imported.
           </Row>
           <Row
             trigger={

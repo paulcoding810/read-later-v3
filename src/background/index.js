@@ -177,12 +177,21 @@ async function importData(data) {
   }
 
   const { read_later: readLater, groups } = data
-  const result = { tabs: 0, groups: 0, skipped: 0 }
+  const hasGroups = Array.isArray(groups) || (groups !== null && typeof groups === 'object')
+  if (!Array.isArray(readLater) && !hasGroups) {
+    throw new Error('This file has no "read_later" or "groups" — it is not a Read Later backup')
+  }
+
+  const result = { tabs: 0, groups: 0, duplicates: 0, rejected: 0 }
 
   if (Array.isArray(readLater)) {
     for (const item of readLater) {
-      if (!item?.url || !item?.title || (await tabExisted(item.url))) {
-        result.skipped += 1
+      if (!item?.url || !item?.title) {
+        result.rejected += 1
+        continue
+      }
+      if (await tabExisted(item.url)) {
+        result.duplicates += 1
         continue
       }
       const tags = normalizeTags(item.tags)
@@ -206,7 +215,7 @@ async function importData(data) {
 
   for (const group of groupList) {
     if (!group?.name || !Array.isArray(group.urls)) {
-      result.skipped += 1
+      result.rejected += 1
       continue
     }
     try {
@@ -214,7 +223,7 @@ async function importData(data) {
       result.groups += 1
     } catch {
       // Duplicate name — the unique nameIndex rejects it.
-      result.skipped += 1
+      result.duplicates += 1
     }
   }
 
