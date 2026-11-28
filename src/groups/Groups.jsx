@@ -124,7 +124,7 @@ export default function Groups({ setShowsGroups, darkMode }) {
       ) : (
         <div className="space-y-3 p-4">
           {groups.map(({ name, urls }) => (
-            <Group key={name} {...{ name, urls }} />
+            <Group key={name} {...{ name, urls }} onChanged={loadGroups} />
           ))}
         </div>
       )}
