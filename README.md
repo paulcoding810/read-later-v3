@@ -61,7 +61,8 @@ Older versions:
 
 Prerequisites:
 
-- Node.js >= 14
+- Node.js 22
+- pnpm 9
 
 Setup:
 
@@ -93,18 +94,31 @@ pnpm zip # for chrome
 pnpm zip:firefox # for firefox
 ```
 
+### Reproducing a release build
+
+Release builds are bundled and minified. To rebuild one from source, for example for an add-on
+store review, check out the release tag and run:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build           # Chrome, output in build/chrome
+pnpm build:firefox   # Firefox, output in build/firefox
+```
+
+This matches what the release workflow runs, on Node.js 22 and pnpm 9.
+
 ### Loading in Chrome
 
 1. Enable Developer mode
 2. Click "Load unpacked"
-3. Select the `build` folder
+3. Select the `build/chrome` folder
 
 ### Firefox Extension Developer Mode
 
 1. Build your project firstly by running `pnpm build:firefox`
 2. Open Firefox and go to `about:debugging#/runtime/this-firefox`
 3. Click on 'Load Temporary Add-on"
-4. Select the `build` folder
+4. Select `manifest.json` in the `build/firefox` folder
 
 ---
 
