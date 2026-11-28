@@ -146,9 +146,22 @@ function Usage() {
           >
             Open every URL in it, staggered a quarter-second apart so the browser keeps up.
           </Row>
+          <Row
+            trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">Hover a URL, ×</span>
+            }
+          >
+            Remove that one URL from the group. The rest of the group is untouched.
+          </Row>
+          <Row
+            trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Pencil / bin</span>}
+          >
+            Rename the group, or delete it. Delete asks once more before it goes, and a rename to a
+            name another group already uses is refused.
+          </Row>
           <Row trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Edit</span>}>
-            Edit all groups as raw JSON. Saving replaces the whole set, so removing an entry there
-            deletes that group.
+            Edit all groups as raw JSON, for larger changes. Saving replaces the whole set, so
+            removing an entry there deletes that group.
           </Row>
           <Row trigger={<Combo keys={['Esc']} />}>Leave the group editor without saving.</Row>
         </Section>
@@ -175,6 +188,17 @@ function Usage() {
           >
             Adds the tags to every selected row, keeping the tags they already carry. Spaces
             separate several, the same as the per-row input.
+          </Row>
+          <Row
+            trigger={
+              <span className="inline-flex flex-wrap items-center gap-1">
+                <span className="text-sm text-gray-700 dark:text-gray-300">Untag</span>
+                <Key>-tag</Key>
+              </span>
+            }
+          >
+            Removes those tags from every selected row instead. Click Untag beside the box, or start
+            what you type with a minus — <strong>-done</strong> then Enter.
           </Row>
           <Row
             trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Add to group</span>}
@@ -218,8 +242,8 @@ function Usage() {
               <span className="text-sm text-gray-700 dark:text-gray-300">Hover a tag, ×</span>
             }
           >
-            Remove that tag from the row. There is no global rename or delete — a tag exists only as
-            long as some tab carries it.
+            Remove that tag from that row. To take it off many rows, select them and use Untag in
+            the selection bar. A tag exists only as long as some tab carries it.
           </Row>
         </Section>
 

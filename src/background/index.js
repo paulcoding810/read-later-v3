@@ -290,6 +290,60 @@ async function addTagsToTabs(ids, tags) {
   return { updated, tags: incoming }
 }
 
+async function removeTagsFromTabs(ids, tags) {
+  const list = selectedIds(ids)
+  const outgoing = new Set(normalizeTags(tags))
+  if (outgoing.size === 0) throw new Error('No tags to remove')
+
+  let updated = 0
+
+  for (const id of list) {
+    const existing = await readLaterDB.get(id)
+    if (!existing?.tags?.some((tag) => outgoing.has(tag))) continue
+
+    const next = { ...existing, tags: existing.tags.filter((tag) => !outgoing.has(tag)) }
+    if (next.tags.length === 0) delete next.tags
+
+    await readLaterDB.update(next)
+    indexUpdate(next)
+    updated += 1
+  }
+
+  return { updated, tags: [...outgoing] }
+}
+
+async function findGroup(name) {
+  const group = typeof name === 'string' ? await groupDB.getByIndex(name) : null
+  if (!group) throw new Error(`No group named "${name}"`)
+  return group
+}
+
+async function removeUrlFromGroup(name, url) {
+  const group = await findGroup(name)
+  const urls = group.urls.filter((u) => u !== url)
+  if (urls.length === group.urls.length) throw new Error('That URL is not in the group')
+
+  await groupDB.update({ ...group, urls })
+  return { name, total: urls.length }
+}
+
+async function renameGroup(name, newName) {
+  const group = await findGroup(name)
+  const target = typeof newName === 'string' ? newName.trim() : ''
+  if (!target) throw new Error('Pick a group name')
+  if (target === group.name) return { name: target }
+  if (await groupDB.getByIndex(target)) throw new Error(`A group named "${target}" already exists`)
+
+  await groupDB.update({ ...group, name: target })
+  return { name: target }
+}
+
+async function deleteGroup(name) {
+  const group = await findGroup(name)
+  await groupDB.delete(group.id)
+  return { name }
+}
+
 async function addUrlsToGroup(name, urls) {
   const groupName = typeof name === 'string' ? name.trim() : ''
   if (!groupName) throw new Error('Pick a group name')
@@ -447,6 +501,46 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       break
     case messages.ADD_TAGS:
       addTagsToTabs(request.ids, request.tags)
+        .then((result) => {
+          sendResponse({ success: true, result })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.REMOVE_TAGS:
+      removeTagsFromTabs(request.ids, request.tags)
+        .then((result) => {
+          sendResponse({ success: true, result })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.REMOVE_FROM_GROUP:
+      removeUrlFromGroup(request.name, request.url)
+        .then((result) => {
+          sendResponse({ success: true, result })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.RENAME_GROUP:
+      renameGroup(request.name, request.newName)
+        .then((result) => {
+          sendResponse({ success: true, result })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.DELETE_GROUP:
+      deleteGroup(request.name)
         .then((result) => {
           sendResponse({ success: true, result })
         })

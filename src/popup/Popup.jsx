@@ -21,6 +21,7 @@ import '../tailwind.css'
 import { iconCacheDB } from '../helper'
 import { setBadge, setBadgeBackground } from '../utils/badge'
 import { BADGE_DEFAULT } from '../utils/colors'
+import { normalizeTags } from '../utils/tags'
 import { isFirefox } from '../utils/browser'
 import { save2Json } from '../utils/file'
 import { createTab, getCurrentWindowTabs, resetIconCache } from '../utils/tabs'
@@ -110,6 +111,12 @@ const removeTabsFromDB = async (ids) => {
 const addTagsToTabsInDB = async (ids, tags) => {
   return await new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: messages.ADD_TAGS, ids, tags }, resolve)
+  })
+}
+
+const removeTagsFromTabsInDB = async (ids, tags) => {
+  return await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: messages.REMOVE_TAGS, ids, tags }, resolve)
   })
 }
 
@@ -234,12 +241,36 @@ export function Popup() {
     setTabs((current) =>
       current.map((tab) =>
         selected.has(tab.id)
-          ? { ...tab, tags: [...new Set([...(tab.tags ?? []), ...added])] }
+          ? { ...tab, tags: normalizeTags([...(tab.tags ?? []), ...added]) }
           : tab,
       ),
     )
     setBulkTag('')
     setSelected(new Set())
+  }
+
+  const untagSelected = async (input) => {
+    const ids = [...selected]
+    const response = await removeTagsFromTabsInDB(ids, input)
+    if (!response?.success) return
+
+    const removed = new Set(response.result.tags)
+    setTabs((current) =>
+      current.map((tab) => {
+        if (!selected.has(tab.id) || !tab.tags) return tab
+        const tags = tab.tags.filter((tag) => !removed.has(tag))
+        return { ...tab, tags: tags.length ? tags : undefined }
+      }),
+    )
+    setBulkTag('')
+  }
+
+  const submitBulkTag = () => {
+    const value = bulkTag.trim()
+    if (!value) return
+    // "-tag" or "!tag" reads as removal; left alone it would add a literal "-tag" chip.
+    if (/^[-!]/.test(value)) untagSelected(value.replace(/(^|\s)[-!]+/g, '$1'))
+    else tagSelected()
   }
 
   const groupSelected = async () => {
@@ -323,13 +354,22 @@ export function Popup() {
             <input
               value={bulkTag}
               placeholder="tag these…"
+              title="Enter adds the tags. Start with - to remove them instead."
               className="w-24 rounded-full border border-gray-300 px-2 py-0.5 text-xs outline-hidden dark:border-gray-600 dark:bg-gray-800"
               onChange={(e) => setBulkTag(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && bulkTag.trim()) tagSelected()
+                if (e.key === 'Enter') submitBulkTag()
                 if (e.key === 'Escape') setBulkTag('')
               }}
             />
+            {bulkTag.trim() && (
+              <button
+                className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-red-100 dark:bg-gray-700 dark:hover:bg-red-900/40"
+                onClick={() => untagSelected(bulkTag.replace(/(^|\s)[-!]+/g, '$1'))}
+              >
+                Untag
+              </button>
+            )}
 
             <button
               className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-blue-100 dark:bg-gray-700 dark:hover:bg-blue-900/50"
