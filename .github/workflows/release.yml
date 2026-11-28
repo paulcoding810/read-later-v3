@@ -39,17 +39,23 @@ jobs:
       - name: Create Firefox artifacts
         run: pnpm zip:firefox
 
-      - name: Build Changelog
-        id: github_release
-        uses: mikepenz/release-changelog-builder-action@v5
-        with:
-          mode: 'COMMIT'
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            /^## \[/ { if (found) exit; found = index($0, "[" v "]") > 0; next }
+            found
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no '## [$version]' section"
+            exit 1
+          fi
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          body: ${{steps.github_release.outputs.changelog}}
+          body_path: release-notes.md
           files: ./package/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
