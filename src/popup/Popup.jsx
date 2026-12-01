@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Toaster, toast } from 'sonner'
 import packageData from '../../package.json'
 import AddIcon from '../assets/circle_plus.svg?react'
 import CloseIcon from '../assets/close.svg?react'
@@ -29,12 +30,21 @@ import { useDarkMode } from '../hooks/useDarkMode'
 
 const SEARCH_DEBOUNCE_MS = 150
 
-const exportJson = async () => {
-  chrome.runtime.sendMessage({ type: messages.EXPORT_DATA }, (response) => {
-    if (response?.success) {
-      save2Json(response.data)
-    }
+const send = (message) =>
+  new Promise((resolve) => {
+    chrome.runtime.sendMessage(message, (response) =>
+      resolve(
+        response ?? { success: false, error: chrome.runtime.lastError?.message ?? 'No response' },
+      ),
+    )
   })
+
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`
+
+const exportJson = async () => {
+  const response = await send({ type: messages.EXPORT_DATA })
+  if (response.success) save2Json(response.data)
+  else toast.error(`Could not download the backup: ${response.error}`)
 }
 
 const openUsagePage = () => {
@@ -69,9 +79,14 @@ function MenuDivider() {
 const menuIcon = 'size-4 shrink-0 text-blue-500 dark:text-blue-300 [&_path]:fill-current'
 
 const copyTabUrl = async () => {
-  const tabs = await getCurrentWindowTabs(true)
-  const urls = tabs.map((tab) => tab.url)
-  navigator.clipboard.writeText(JSON.stringify(urls))
+  try {
+    const tabs = await getCurrentWindowTabs(true)
+    const urls = tabs.map((tab) => tab.url)
+    await navigator.clipboard.writeText(JSON.stringify(urls))
+    toast.success(`Copied ${plural(urls.length, 'URL')}`)
+  } catch (error) {
+    toast.error(`Could not copy: ${error.message}`)
+  }
 }
 
 const getReadLaterDatabase = async (query) => {
@@ -86,14 +101,6 @@ const getReadLaterDatabase = async (query) => {
   })
 }
 
-const removeTabFromDB = async (tabId) => {
-  await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: messages.REMOVE_TAB, tab: { id: tabId } }, (response) => {
-      resolve(response?.success)
-    })
-  })
-}
-
 const updateTabTagsInDB = async (id, tags) => {
   return await new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: messages.UPDATE_TAB, tab: { id, tags } }, (response) => {
@@ -102,35 +109,11 @@ const updateTabTagsInDB = async (id, tags) => {
   })
 }
 
-const removeTabsFromDB = async (ids) => {
-  return await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: messages.REMOVE_TABS, ids }, resolve)
-  })
-}
-
-const addTagsToTabsInDB = async (ids, tags) => {
-  return await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: messages.ADD_TAGS, ids, tags }, resolve)
-  })
-}
-
-const removeTagsFromTabsInDB = async (ids, tags) => {
-  return await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: messages.REMOVE_TAGS, ids, tags }, resolve)
-  })
-}
-
 const getGroups = async () => {
   return await new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: messages.GET_GROUPS }, (response) => {
       resolve(response?.success ? response.groups : [])
     })
-  })
-}
-
-const addToGroupInDB = async (name, { urls, ids }) => {
-  return await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: messages.ADD_TO_GROUP, name, urls, ids }, resolve)
   })
 }
 
@@ -162,6 +145,8 @@ export function Popup() {
   const [pickerError, setPickerError] = useState(null)
   const [selected, setSelected] = useState(() => new Set())
   const [bulkTag, setBulkTag] = useState('')
+  const queryRef = useRef(query)
+  queryRef.current = query
 
   const getDBAndSetTabs = useCallback(async (query) => {
     setIsLoading(true)
@@ -178,10 +163,22 @@ export function Popup() {
     }
   }, [])
 
-  const removeTab = async (tab) => {
-    setTabs((current) => current.filter((t) => t.id !== tab.id))
-    await removeTabFromDB(tab.id)
+  const deleteTabs = async (ids) => {
+    const response = await send({ type: messages.REMOVE_TABS, ids })
     await updateBadge()
+
+    if (!response.success) {
+      toast.error(`Could not delete: ${response.error}`)
+      getDBAndSetTabs(queryRef.current)
+      return
+    }
+
+    if (response.result.removed < ids.length) getDBAndSetTabs(queryRef.current)
+  }
+
+  const removeTab = (tab) => {
+    setTabs((current) => current.filter((t) => t.id !== tab.id))
+    deleteTabs([tab.id])
   }
 
   const handleTagsChange = async (tab, tags) => {
@@ -191,6 +188,7 @@ export function Popup() {
     const saved = await updateTabTagsInDB(tab.id, tags)
     if (!saved) {
       setTabs((current) => current.map((t) => (t.id === tab.id ? { ...t, tags: previous } : t)))
+      toast.error('Could not save the tags')
     }
   }
 
@@ -204,13 +202,17 @@ export function Popup() {
   }
 
   const addToGroup = async (name) => {
-    const response = await addToGroupInDB(name, picker)
-    if (response?.success) {
-      if (picker.ids) setSelected(new Set())
+    const { urls, ids } = picker
+    const response = await send({ type: messages.ADD_TO_GROUP, name, urls, ids })
+    if (response.success) {
+      if (ids) setSelected(new Set())
       setPicker(null)
       setExpanded(false)
+      const { added } = response.result
+      const group = name.trim()
+      toast.success(added ? `Added ${plural(added, 'tab')} to ${group}` : `Already in ${group}`)
     } else {
-      setPickerError(response?.error ?? chrome.runtime.lastError?.message ?? 'No response')
+      setPickerError(response.error)
     }
   }
 
@@ -222,19 +224,21 @@ export function Popup() {
     })
   }
 
-  const removeSelected = async () => {
+  const removeSelected = () => {
     const ids = [...selected]
     setTabs((current) => current.filter((tab) => !selected.has(tab.id)))
     setSelected(new Set())
 
-    await removeTabsFromDB(ids)
-    await updateBadge()
+    deleteTabs(ids)
   }
 
   const tagSelected = async () => {
     const ids = [...selected]
-    const response = await addTagsToTabsInDB(ids, bulkTag)
-    if (!response?.success) return
+    const response = await send({ type: messages.ADD_TAGS, ids, tags: bulkTag })
+    if (!response.success) {
+      toast.error(`Could not tag: ${response.error}`)
+      return
+    }
 
     const added = response.result.tags
     setTabs((current) =>
@@ -246,12 +250,16 @@ export function Popup() {
     )
     setBulkTag('')
     setSelected(new Set())
+    toast.success(`Tagged ${plural(response.result.updated, 'tab')} with ${added.join(', ')}`)
   }
 
   const untagSelected = async (input) => {
     const ids = [...selected]
-    const response = await removeTagsFromTabsInDB(ids, input)
-    if (!response?.success) return
+    const response = await send({ type: messages.REMOVE_TAGS, ids, tags: input })
+    if (!response.success) {
+      toast.error(`Could not untag: ${response.error}`)
+      return
+    }
 
     const removed = new Set(response.result.tags)
     setTabs((current) =>
@@ -262,6 +270,9 @@ export function Popup() {
       }),
     )
     setBulkTag('')
+    const { updated, tags } = response.result
+    if (updated) toast.success(`Removed ${tags.join(', ')} from ${plural(updated, 'tab')}`)
+    else toast(`None of the selected tabs had ${tags.join(', ')}`)
   }
 
   const submitBulkTag = () => {
@@ -304,7 +315,22 @@ export function Popup() {
 
   const visibleTabs = tagFilter ? tabs.filter((tab) => (tab.tags ?? []).includes(tagFilter)) : tabs
 
-  if (showsGroups) return <Groups {...{ setShowsGroups, darkMode }} />
+  const toaster = (
+    <Toaster
+      theme={darkMode ? 'dark' : 'light'}
+      position="bottom-center"
+      mobileOffset={8}
+      visibleToasts={1}
+    />
+  )
+
+  if (showsGroups)
+    return (
+      <>
+        <Groups {...{ setShowsGroups, darkMode }} />
+        {toaster}
+      </>
+    )
 
   return (
     <div
@@ -542,13 +568,21 @@ export function Popup() {
                   }
                   label="Save Selected Tabs"
                   hint="Every tab selected in this window — just the current one if you have not multi-selected"
-                  onClick={() => {
-                    chrome.runtime.sendMessage({ type: messages.ADD_TAB }, (response) => {
-                      if (response?.success) {
-                        getDBAndSetTabs(query)
-                      }
-                      setExpanded(false)
-                    })
+                  onClick={async () => {
+                    const response = await send({ type: messages.ADD_TAB })
+                    setExpanded(false)
+                    if (!response.success) {
+                      toast.error(`Could not save: ${response.error}`)
+                      return
+                    }
+                    const { saved, duplicates } = response.result
+                    if (saved) getDBAndSetTabs(query)
+                    if (saved && duplicates) {
+                      toast.success(`Saved ${plural(saved, 'tab')}`, {
+                        description: `${duplicates} already saved`,
+                      })
+                    } else if (saved) toast.success(`Saved ${plural(saved, 'tab')}`)
+                    else toast(duplicates === 1 ? 'Already saved' : 'All already saved')
                   }}
                 />
 
@@ -604,6 +638,7 @@ export function Popup() {
                     await iconCacheDB.clear()
                     resetIconCache()
                     setExpanded(false)
+                    toast('Icon cache cleared')
                   }}
                 />
 
@@ -647,6 +682,7 @@ export function Popup() {
           </div>
         </>
       )}
+      {toaster}
     </div>
   )
 }

@@ -8,6 +8,16 @@ release workflow publishes that section as the GitHub release notes, and fails i
 
 Entries before 1.4.0 were reconstructed from the git history.
 
+## [Unreleased]
+
+### Added
+
+- A short message confirms tagging, untagging, adding to a group, saving and copying URLs.
+
+### Fixed
+
+- Failed tag, untag, delete, save and backup actions now say so instead of doing nothing.
+
 ## [1.4.0] - 2026-11-28
 
 ### Added

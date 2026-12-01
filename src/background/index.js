@@ -146,25 +146,25 @@ function whenReady() {
 }
 
 async function getAndSaveTabsToReadLater() {
-  try {
-    const tabs = await getCurrentWindowTabsInfo(true)
-    for (let index = 0; index < tabs.length; index += 1) {
-      const tab = tabs[index]
-      if (await tabExisted(tab.url)) {
-        console.log('Tab existed', tab)
-        setBadgeBackground(BADGE_DUPLICATE)
-      } else {
-        setBadgeBackground(BADGE_SAVED, tab.id)
-        const { url, title, date } = tab
-        const id = await readLaterDB.add({ url, title, date })
-        indexAdd({ url, title, date, id })
-      }
-    }
+  const tabs = await getCurrentWindowTabsInfo(true)
+  let saved = 0
+  let duplicates = 0
 
-    setBadge(await readLaterDB.count())
-  } catch (error) {
-    logError(error)
+  for (const tab of tabs) {
+    if (await tabExisted(tab.url)) {
+      setBadgeBackground(BADGE_DUPLICATE)
+      duplicates += 1
+    } else {
+      setBadgeBackground(BADGE_SAVED, tab.id)
+      const { url, title, date } = tab
+      const id = await readLaterDB.add({ url, title, date })
+      indexAdd({ url, title, date, id })
+      saved += 1
+    }
   }
+
+  setBadge(await readLaterDB.count())
+  return { saved, duplicates }
 }
 
 /**
@@ -467,8 +467,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       break
     case messages.ADD_TAB:
       getAndSaveTabsToReadLater()
-        .then(() => {
-          sendResponse({ success: true })
+        .then((result) => {
+          sendResponse({ success: true, result })
         })
         .catch((err) => {
           logError(err)
@@ -658,7 +658,7 @@ chrome.storage.onChanged.addListener(logStorageChange)
 chrome.commands.onCommand.addListener(async (command) => {
   switch (command) {
     case commands.SAVE_TABS:
-      await getAndSaveTabsToReadLater()
+      await getAndSaveTabsToReadLater().catch(logError)
       break
     default:
       break
