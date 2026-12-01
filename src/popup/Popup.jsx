@@ -41,6 +41,8 @@ const send = (message) =>
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
+const shorten = (text, max = 40) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+
 const exportJson = async () => {
   const response = await send({ type: messages.EXPORT_DATA })
   if (response.success) save2Json(response.data)
@@ -163,7 +165,23 @@ export function Popup() {
     }
   }, [])
 
-  const deleteTabs = async (ids) => {
+  const restoreTabs = async (removed) => {
+    const response = await send({ type: messages.RESTORE_TABS, tabs: removed })
+    if (!response.success) {
+      toast.error(`Could not restore: ${response.error}`)
+      return
+    }
+    const { restored, skipped } = response.result
+    await getDBAndSetTabs(queryRef.current)
+    await updateBadge()
+    if (skipped) {
+      toast(`Restored ${restored} of ${removed.length}`, {
+        description: `${plural(skipped, 'tab')} had been saved again in the meantime`,
+      })
+    }
+  }
+
+  const deleteTabs = async (ids, describe) => {
     const response = await send({ type: messages.REMOVE_TABS, ids })
     await updateBadge()
 
@@ -173,12 +191,19 @@ export function Popup() {
       return
     }
 
-    if (response.result.removed < ids.length) getDBAndSetTabs(queryRef.current)
+    const removed = response.result.tabs
+    if (removed.length < ids.length) getDBAndSetTabs(queryRef.current)
+    if (removed.length === 0) return
+
+    toast(describe(removed), {
+      duration: 6000,
+      action: { label: 'Undo', onClick: () => restoreTabs(removed) },
+    })
   }
 
   const removeTab = (tab) => {
     setTabs((current) => current.filter((t) => t.id !== tab.id))
-    deleteTabs([tab.id])
+    deleteTabs([tab.id], () => `Removed "${shorten(tab.title)}"`)
   }
 
   const handleTagsChange = async (tab, tags) => {
@@ -229,7 +254,7 @@ export function Popup() {
     setTabs((current) => current.filter((tab) => !selected.has(tab.id)))
     setSelected(new Set())
 
-    deleteTabs(ids)
+    deleteTabs(ids, (removed) => `Deleted ${plural(removed.length, 'tab')}`)
   }
 
   const tagSelected = async () => {

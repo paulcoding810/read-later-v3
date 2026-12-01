@@ -113,7 +113,7 @@ function Usage() {
             Open in a new private window instead.
           </Row>
           <Row trigger={<Combo keys={['Ctrl / Alt / ⌘', 'Click']} />}>
-            Open in a background tab and remove the entry from the list.
+            Open in a background tab and remove the entry from the list. Undo brings it back.
           </Row>
           <Row trigger={<Combo keys={['Tab', 'Enter']} />}>
             Reach a saved tab's title with <Key>Tab</Key> and press <Key>Enter</Key> to open it,
@@ -206,8 +206,8 @@ function Usage() {
             Puts the selected tabs' URLs into a group you pick or name.
           </Row>
           <Row trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Delete</span>}>
-            Removes every selected row. There is no undo, so take a backup first if you are clearing
-            out a lot.
+            Removes every selected row. Click Undo on the message that appears to put them back with
+            their tags and dates — it lasts a few seconds and goes when the popup closes.
           </Row>
         </Section>
 

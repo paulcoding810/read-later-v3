@@ -12,6 +12,7 @@ Entries before 1.4.0 were reconstructed from the git history.
 
 ### Added
 
+- Undo after removing or deleting saved tabs. The tabs come back with their tags and save dates.
 - A short message confirms tagging, untagging, adding to a group, saving and copying URLs.
 
 ### Fixed
