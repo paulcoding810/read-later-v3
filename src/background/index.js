@@ -254,20 +254,54 @@ function selectedIds(ids) {
 }
 
 async function removeTabs(ids) {
-  let removed = 0
+  const removed = []
 
   for (const id of selectedIds(ids)) {
     try {
+      const tab = await readLaterDB.get(id)
+      if (!tab) continue
       await readLaterDB.delete(id)
       indexRemove(id)
-      removed += 1
+      removed.push(tab)
     } catch (error) {
       logError(error)
     }
   }
 
   await updateBadge()
-  return { removed }
+  return { removed: removed.length, tabs: removed }
+}
+
+async function restoreTabs(tabs) {
+  if (!Array.isArray(tabs) || tabs.length === 0) throw new Error('Nothing to restore')
+
+  let restored = 0
+  let skipped = 0
+
+  for (const tab of tabs) {
+    const valid =
+      Number.isFinite(tab?.id) && typeof tab.url === 'string' && typeof tab.title === 'string'
+    if (!valid || (await tabExisted(tab.url))) {
+      skipped += 1
+      continue
+    }
+
+    const row = { id: tab.id, url: tab.url, title: tab.title, date: tab.date }
+    const tags = normalizeTags(tab.tags ?? [])
+    if (tags.length) row.tags = tags
+
+    try {
+      await readLaterDB.add(row)
+      indexAdd(row)
+      restored += 1
+    } catch (error) {
+      logError(error)
+      skipped += 1
+    }
+  }
+
+  await updateBadge()
+  return { restored, skipped }
 }
 
 async function addTagsToTabs(ids, tags) {
@@ -498,6 +532,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       break
     case messages.REMOVE_TABS:
       removeTabs(request.ids)
+        .then((result) => {
+          sendResponse({ success: true, result })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.RESTORE_TABS:
+      restoreTabs(request.tabs)
         .then((result) => {
           sendResponse({ success: true, result })
         })

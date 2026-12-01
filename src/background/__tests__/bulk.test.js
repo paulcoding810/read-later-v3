@@ -68,7 +68,7 @@ describe('REMOVE_TABS', () => {
   it('deletes every selected row and drops it from the list', async () => {
     const response = await send({ type: 'remove_tabs', ids: [1, 3] })
 
-    expect(response.result).toEqual({ removed: 2 })
+    expect(response.result).toEqual({ removed: 2, tabs: [ROWS[0], ROWS[2]] })
     expect(readLaterDB.delete).toHaveBeenCalledTimes(2)
     await expect(search()).resolves.toEqual([2])
   })
@@ -78,7 +78,14 @@ describe('REMOVE_TABS', () => {
 
     const response = await send({ type: 'remove_tabs', ids: [1, 3] })
 
-    expect(response.result).toEqual({ removed: 1 })
+    expect(response.result).toEqual({ removed: 1, tabs: [ROWS[2]] })
+  })
+
+  it('does not report a row that was already gone', async () => {
+    const response = await send({ type: 'remove_tabs', ids: [1, 99] })
+
+    expect(response.result).toEqual({ removed: 1, tabs: [ROWS[0]] })
+    expect(readLaterDB.delete).toHaveBeenCalledTimes(1)
   })
 
   it('ignores duplicate ids', async () => {
@@ -91,6 +98,72 @@ describe('REMOVE_TABS', () => {
       expect((await send({ type: 'remove_tabs', ids })).success).toBe(false)
     }
     expect(readLaterDB.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe('RESTORE_TABS', () => {
+  it('puts a deleted row back with its id, date and tags', async () => {
+    const tab = { id: 2, url: 'https://b.com', title: 'B', date: 1700000000000, tags: ['rust'] }
+    await send({ type: 'remove_tabs', ids: [2] })
+    readLaterDB.getByIndex.mockResolvedValue(undefined)
+
+    const response = await send({ type: 'restore_tabs', tabs: [tab] })
+
+    expect(response.result).toEqual({ restored: 1, skipped: 0 })
+    expect(readLaterDB.add).toHaveBeenCalledWith(tab)
+    await expect(search()).resolves.toEqual([1, 3, 2])
+    await expect(search('rust')).resolves.toEqual([2])
+  })
+
+  it('leaves a url alone if it was saved again before undo', async () => {
+    readLaterDB.getByIndex.mockResolvedValue({ id: 7, url: 'https://b.com' })
+
+    const response = await send({
+      type: 'restore_tabs',
+      tabs: [{ id: 2, url: 'https://b.com', title: 'B' }],
+    })
+
+    expect(response.result).toEqual({ restored: 0, skipped: 1 })
+    expect(readLaterDB.add).not.toHaveBeenCalled()
+  })
+
+  it('skips malformed rows and rows the store refuses', async () => {
+    readLaterDB.getByIndex.mockResolvedValue(undefined)
+    readLaterDB.add.mockRejectedValueOnce(new Error('ConstraintError'))
+
+    const response = await send({
+      type: 'restore_tabs',
+      tabs: [
+        { id: 4, url: 'https://d.com', title: 'D' },
+        { url: 'https://e.com', title: 'no id' },
+        { id: 5, url: 'https://f.com' },
+        null,
+      ],
+    })
+
+    expect(response.result).toEqual({ restored: 0, skipped: 4 })
+  })
+
+  it('does not write an empty tags field', async () => {
+    readLaterDB.getByIndex.mockResolvedValue(undefined)
+
+    await send({
+      type: 'restore_tabs',
+      tabs: [{ id: 4, url: 'https://d.com', title: 'D', tags: [] }],
+    })
+
+    expect(readLaterDB.add).toHaveBeenCalledWith({
+      id: 4,
+      url: 'https://d.com',
+      title: 'D',
+      date: undefined,
+    })
+  })
+
+  it('refuses an empty list', async () => {
+    for (const tabs of [[], null, undefined]) {
+      expect((await send({ type: 'restore_tabs', tabs })).success).toBe(false)
+    }
   })
 })
 
