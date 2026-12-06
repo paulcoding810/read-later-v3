@@ -34,6 +34,11 @@ function indexRemove(id) {
   fuse.remove((row) => row.id === id)
 }
 
+function indexRestore(restored) {
+  rows = [...rows, ...restored].sort((a, b) => a.id - b.id)
+  fuse.setCollection(rows.slice())
+}
+
 function indexUpdate(tab) {
   rows = rows.map((row) => (row.id === tab.id ? tab : row))
   fuse.remove((row) => row.id === tab.id)
@@ -301,7 +306,7 @@ async function removeTabs(ids) {
 async function restoreTabs(tabs) {
   if (!Array.isArray(tabs) || tabs.length === 0) throw new Error('Nothing to restore')
 
-  let restored = 0
+  const restored = []
   let skipped = 0
 
   for (const tab of tabs) {
@@ -318,16 +323,16 @@ async function restoreTabs(tabs) {
 
     try {
       await readLaterDB.add(row)
-      indexAdd(row)
-      restored += 1
+      restored.push(row)
     } catch (error) {
       logError(error)
       skipped += 1
     }
   }
 
+  if (restored.length) indexRestore(restored)
   await updateBadge()
-  return { restored, skipped }
+  return { restored: restored.length, skipped }
 }
 
 async function addTagsToTabs(ids, tags) {

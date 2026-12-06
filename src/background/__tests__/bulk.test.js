@@ -115,7 +115,26 @@ describe('RESTORE_TABS', () => {
 
     expect(response.result).toEqual({ restored: 1, skipped: 0 })
     expect(readLaterDB.add).toHaveBeenCalledWith(tab)
-    await expect(search()).resolves.toEqual([1, 3, 2])
+    await expect(search()).resolves.toEqual([1, 2, 3])
+    await expect(search('rust')).resolves.toEqual([2])
+  })
+
+  it('puts several rows back in their original order', async () => {
+    await send({ type: 'remove_tabs', ids: [1, 2] })
+    readLaterDB.getByIndex.mockResolvedValue(undefined)
+
+    await send({ type: 'restore_tabs', tabs: [ROWS[1], ROWS[0]] })
+
+    await expect(search()).resolves.toEqual([1, 2, 3])
+  })
+
+  it('still finds a restored row by search', async () => {
+    await send({ type: 'remove_tabs', ids: [2] })
+    readLaterDB.getByIndex.mockResolvedValue(undefined)
+    await expect(search('rust')).resolves.toEqual([])
+
+    await send({ type: 'restore_tabs', tabs: [ROWS[1]] })
+
     await expect(search('rust')).resolves.toEqual([2])
   })
 
