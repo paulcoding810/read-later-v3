@@ -8,25 +8,22 @@ release workflow publishes that section as the GitHub release notes, and fails i
 
 Entries before 1.4.0 were reconstructed from the git history.
 
-## [Unreleased]
+## [1.5.0] - 2026-12-06
 
 ### Added
 
-- Undo after removing or deleting saved tabs. The tabs come back with their tags and save dates.
-- A short message confirms tagging, untagging, adding to a group, saving and copying URLs.
-- Save & Close Selected Tabs in the ⋯ menu saves the tabs, then closes the ones that are in your
-  list. A tab that can't be saved stays open. It has no default key; you can assign one in your
-  browser's extension shortcuts.
-- When the tab you are on is saved, the popup says so at the top with the date and tags, and a
-  Remove button. The badge stays green on saved pages after a reload or a later visit.
+- Undo after removing or deleting saved tabs.
+- Short confirmations for tagging, adding to a group, saving and copying.
+- Save & Close Selected Tabs: saves the tabs, then closes the ones now in your list.
+- The popup shows when the page you are on is saved, with a Remove button.
 
 ### Fixed
 
-- Failed tag, untag, delete, save and backup actions now say so instead of doing nothing.
-- Saving a page in Firefox Reader View saved nothing. It now saves the article.
-- Saving a tab that isn't a web page (browser settings, a local file) said "All already saved".
-  It now says the tab can't be saved and turns the badge red, and a mixed selection says how many
-  were left out.
+- Saving from Firefox Reader View saved nothing.
+- Tabs that can't be saved, like settings pages or local files, were reported as "already saved".
+- Failed actions in the popup did nothing instead of saying so.
+- The scrollbar covered the right edge of the popup in recent Chrome.
+- The green "saved" badge turned blue moments after saving, and after deleting other tabs.
 
 ## [1.4.0] - 2026-11-28
 
