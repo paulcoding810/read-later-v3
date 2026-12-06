@@ -23,6 +23,7 @@ import { iconCacheDB } from '../helper'
 import { setBadge, setBadgeBackground } from '../utils/badge'
 import { BADGE_DEFAULT } from '../utils/colors'
 import { normalizeTags } from '../utils/tags'
+import { summariseSave } from '../utils/saveSummary'
 import { isFirefox } from '../utils/browser'
 import { save2Json } from '../utils/file'
 import { createTab, getCurrentWindowTabs, resetIconCache } from '../utils/tabs'
@@ -600,14 +601,12 @@ export function Popup() {
                       toast.error(`Could not save: ${response.error}`)
                       return
                     }
-                    const { saved, duplicates } = response.result
-                    if (saved) getDBAndSetTabs(query)
-                    if (saved && duplicates) {
-                      toast.success(`Saved ${plural(saved, 'tab')}`, {
-                        description: `${duplicates} already saved`,
-                      })
-                    } else if (saved) toast.success(`Saved ${plural(saved, 'tab')}`)
-                    else toast(duplicates === 1 ? 'Already saved' : 'All already saved')
+                    const summary = summariseSave(response.result)
+                    if (response.result.saved) getDBAndSetTabs(query)
+                    const show = { success: toast.success, error: toast.error, info: toast }[
+                      summary.kind
+                    ]
+                    show(summary.message, { description: summary.description })
                   }}
                 />
 

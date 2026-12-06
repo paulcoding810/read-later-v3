@@ -68,7 +68,9 @@ function Usage() {
         >
           <Row trigger={<Combo keys={['Ctrl', 'B']} />}>
             Save every highlighted tab in the current window. Tabs already saved are skipped, and
-            the badge flashes green for a new save or orange for a duplicate.
+            the badge turns green for a new save, orange for a duplicate, or red for a tab that
+            can't be saved — only web pages can, so not browser settings or local files. A page in
+            Firefox Reader View is saved as the article it shows.
           </Row>
           <Row trigger={<Combo keys={['Ctrl', 'Shift', 'B']} />}>Open the Read Later popup.</Row>
         </Section>

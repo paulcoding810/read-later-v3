@@ -264,13 +264,25 @@ export function getIcon(url) {
   return iconByDomain.get(domain)
 }
 
+export function savableUrl(url) {
+  if (typeof url !== 'string') return null
+  if (url.startsWith('about:reader?')) {
+    try {
+      url = new URL(url).searchParams.get('url') ?? ''
+    } catch {
+      return null
+    }
+  }
+  return /^https?:\/\//.test(url) ? url : null
+}
+
 export function isTabValid(tab) {
-  return tab.url?.startsWith('http') && tab.title
+  return Boolean(savableUrl(tab.url) && tab.title)
 }
 
 export function parseTabInfo(tab) {
   return {
-    url: tab.url ?? '',
+    url: savableUrl(tab.url) ?? tab.url ?? '',
     title: tab.title ?? '',
     date: Date.now(),
     id: tab.id,
@@ -303,7 +315,11 @@ async function cacheTabIcons(tabs) {
 }
 
 export async function getCurrentWindowTabsInfo(highlighted) {
-  const tabs = (await getCurrentWindowTabs(highlighted)).filter(isTabValid)
+  const all = await getCurrentWindowTabs(highlighted)
+  const tabs = all.filter(isTabValid)
   await cacheTabIcons(tabs)
-  return tabs.map(parseTabInfo)
+  return {
+    tabs: tabs.map(parseTabInfo),
+    skipped: all.filter((tab) => !isTabValid(tab)).map(parseTabInfo),
+  }
 }

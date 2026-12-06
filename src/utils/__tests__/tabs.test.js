@@ -13,7 +13,8 @@ const { iconCacheDB } = vi.hoisted(() => ({
 
 vi.mock('../../helper', () => ({ iconCacheDB }))
 
-const { getIcon, isTabValid, parseTabInfo, resetIconCache, s2IconUrl } = await import('../tabs')
+const { getIcon, isTabValid, parseTabInfo, resetIconCache, s2IconUrl, savableUrl } =
+  await import('../tabs')
 
 const FIREFOX = 'Mozilla/5.0 (Macintosh) Gecko/20100101 Firefox/130.0'
 const CHROME = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/128.0 Safari/537.36'
@@ -70,7 +71,47 @@ describe('isTabValid', () => {
   })
 })
 
+describe('savableUrl', () => {
+  it('keeps web addresses as they are', () => {
+    expect(savableUrl('https://x.com/a?b=1')).toBe('https://x.com/a?b=1')
+    expect(savableUrl('http://x.com')).toBe('http://x.com')
+  })
+
+  it('unwraps the article behind Firefox Reader View', () => {
+    expect(savableUrl('about:reader?url=https%3A%2F%2Fx.com%2Fpost%3Fid%3D3')).toBe(
+      'https://x.com/post?id=3',
+    )
+  })
+
+  it('refuses pages that are not on the web', () => {
+    for (const url of [
+      'file:///Users/me/notes.html',
+      'data:text/html,hi',
+      'chrome://extensions',
+      'about:blank',
+      'about:reader?url=file%3A%2F%2F%2Fx',
+      'about:reader?nothing=1',
+      'httpx://x.com',
+      undefined,
+    ]) {
+      expect(savableUrl(url)).toBeNull()
+    }
+  })
+})
+
+describe('isTabValid on Reader View', () => {
+  it('accepts a Reader View tab', () => {
+    expect(isTabValid({ url: 'about:reader?url=https%3A%2F%2Fx.com', title: 'X' })).toBe(true)
+  })
+})
+
 describe('parseTabInfo', () => {
+  it('stores the article address, not the Reader View one', () => {
+    expect(
+      parseTabInfo({ url: 'about:reader?url=https%3A%2F%2Fx.com%2Fpost', title: 'Post' }).url,
+    ).toBe('https://x.com/post')
+  })
+
   it('keeps only the fields the store holds', () => {
     const parsed = parseTabInfo({
       url: 'https://x.com',

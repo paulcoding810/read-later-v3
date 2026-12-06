@@ -1,7 +1,7 @@
 import Fuse from 'fuse.js'
 import { groupDB, readLaterDB } from '../helper'
 import { setBadge, setBadgeBackground } from '../utils/badge'
-import { BADGE_DEFAULT, BADGE_DUPLICATE, BADGE_SAVED } from '../utils/colors'
+import { BADGE_DEFAULT, BADGE_DUPLICATE, BADGE_SAVED, BADGE_SKIPPED } from '../utils/colors'
 import { isFirefox } from '../utils/browser'
 import { excludeTerms, splitQuery } from '../utils/search'
 import { normalizeTags } from '../utils/tags'
@@ -149,13 +149,13 @@ function whenReady() {
 }
 
 async function getAndSaveTabsToReadLater() {
-  const tabs = await getCurrentWindowTabsInfo(true)
+  const { tabs, skipped } = await getCurrentWindowTabsInfo(true)
   let saved = 0
   let duplicates = 0
 
   for (const tab of tabs) {
     if (await tabExisted(tab.url)) {
-      setBadgeBackground(BADGE_DUPLICATE)
+      setBadgeBackground(BADGE_DUPLICATE, tab.id)
       duplicates += 1
     } else {
       setBadgeBackground(BADGE_SAVED, tab.id)
@@ -166,8 +166,10 @@ async function getAndSaveTabsToReadLater() {
     }
   }
 
+  for (const tab of skipped) setBadgeBackground(BADGE_SKIPPED, tab.id)
+
   setBadge(await readLaterDB.count())
-  return { saved, duplicates }
+  return { saved, duplicates, skipped: skipped.length }
 }
 
 /**
