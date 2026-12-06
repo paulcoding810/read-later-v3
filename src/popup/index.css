@@ -14,7 +14,6 @@
 
   color-scheme: light;
   background-color: #fafafa;
-  scrollbar-gutter: stable;
 }
 
 :root.dark {
@@ -31,4 +30,10 @@
 body {
   width: 20rem;
   margin: 0;
+}
+
+#app {
+  max-height: 600px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
