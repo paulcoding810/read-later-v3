@@ -88,15 +88,20 @@ pnpm build:firefox # for Firefox add-on
 ### 🔍 Checking the popup layout
 
 ```bash
-pnpm probe              # 40 rows, light mode
+pnpm probe                 # Chrome, 40 rows, light mode
+pnpm probe:firefox         # Firefox Developer Edition
 pnpm probe --dark --rows 3 --scroll 1200
 ```
 
-Builds, opens the real popup in Chrome for Testing with seeded rows, prints its measurements, saves a
-screenshot to `qa/popup/` and exits 1 if anything is wider than the space beside the scrollbar. It
-needs Playwright's Chromium (`npx playwright install chromium`) or `CHROME_PATH`, because branded
-Chrome no longer loads unpacked extensions from the command line. On macOS it briefly brings that
-browser to the front, since Chrome only opens a popup in a focused window.
+Builds, opens the real popup with seeded rows, prints its measurements, saves a screenshot to
+`qa/popup/` and exits 1 if anything is wider than the space beside the scrollbar.
+
+- Chrome needs Playwright's Chromium (`npx playwright install chromium`) or `CHROME_PATH`, because
+  branded Chrome no longer loads unpacked extensions from the command line. On macOS it briefly
+  brings that browser to the front, since Chrome only opens a popup in a focused window.
+- Firefox needs Developer Edition or Nightly, or `FIREFOX_PATH`. It runs in a throwaway profile
+  that allows opening the popup without a click and gives the probe system access, so it can open
+  the extension's pages and capture the popup.
 
 ### 📦 Packing
 
