@@ -46,4 +46,12 @@ describe('summariseSave', () => {
   it('handles an empty result', () => {
     expect(summariseSave({}).message).toBe('Nothing to save')
   })
+
+  it('says how many tabs it closed and that unsavable ones stayed open', () => {
+    expect(summariseSave({ saved: 2, duplicates: 1, skipped: 1, closed: 3 })).toMatchObject({
+      message: 'Saved 2 tabs',
+      description:
+        "Closed 3 tabs · 1 already saved · 1 tab can't be saved — only web pages can, so left open",
+    })
+  })
 })

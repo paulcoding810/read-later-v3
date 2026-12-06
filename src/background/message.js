@@ -24,5 +24,6 @@ export const messages = {
 
 export const commands = {
   SAVE_TABS: 'save_tabs',
+  SAVE_AND_CLOSE_TABS: 'save_and_close_tabs',
   OPEN_SELECTED_TEXT: 'open_selected_text',
 }

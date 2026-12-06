@@ -148,12 +148,23 @@ function whenReady() {
   return ready
 }
 
-async function getAndSaveTabsToReadLater() {
+async function closeTabs(ids) {
+  const windowTabs = await chrome.tabs.query({ currentWindow: true })
+  if (windowTabs.length && windowTabs.every((tab) => ids.includes(tab.id))) {
+    await chrome.tabs.create({ windowId: windowTabs[0].windowId })
+  }
+  await chrome.tabs.remove(ids)
+  return ids.length
+}
+
+async function getAndSaveTabsToReadLater({ close = false } = {}) {
   const { tabs, skipped } = await getCurrentWindowTabsInfo(true)
+  const inList = []
   let saved = 0
   let duplicates = 0
 
   for (const tab of tabs) {
+    inList.push(tab.id)
     if (await tabExisted(tab.url)) {
       setBadgeBackground(BADGE_DUPLICATE, tab.id)
       duplicates += 1
@@ -169,7 +180,8 @@ async function getAndSaveTabsToReadLater() {
   for (const tab of skipped) setBadgeBackground(BADGE_SKIPPED, tab.id)
 
   setBadge(await readLaterDB.count())
-  return { saved, duplicates, skipped: skipped.length }
+  const closed = close && inList.length ? await closeTabs(inList) : 0
+  return { saved, duplicates, skipped: skipped.length, closed }
 }
 
 /**
@@ -471,7 +483,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         })
       break
     case messages.ADD_TAB:
-      getAndSaveTabsToReadLater()
+      getAndSaveTabsToReadLater({ close: request.close === true })
         .then((result) => {
           sendResponse({ success: true, result })
         })
@@ -665,6 +677,9 @@ chrome.commands.onCommand.addListener(async (command) => {
   switch (command) {
     case commands.SAVE_TABS:
       await getAndSaveTabsToReadLater().catch(logError)
+      break
+    case commands.SAVE_AND_CLOSE_TABS:
+      await getAndSaveTabsToReadLater({ close: true }).catch(logError)
       break
     default:
       break

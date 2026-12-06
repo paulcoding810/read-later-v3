@@ -27,6 +27,9 @@ export default defineManifest({
       },
       description: "Send a 'read-later' event to the extension",
     },
+    save_and_close_tabs: {
+      description: 'Save the highlighted tabs, then close the ones now in your list',
+    },
     _execute_action: {
       suggested_key: {
         default: 'Ctrl+Shift+B',

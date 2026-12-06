@@ -41,7 +41,9 @@ beforeEach(async () => {
     },
     tabs: {
       query: (query, cb) => {
-        const found = openTabs.filter((t) => (query.highlighted ? t.highlighted : t.active))
+        const found = openTabs.filter((t) =>
+          query.highlighted ? t.highlighted : query.active ? t.active : true,
+        )
         if (cb) cb(found)
         else return Promise.resolve(found)
       },
@@ -83,7 +85,7 @@ describe('ADD_TAB', () => {
 
     const response = await send({ type: 'add_tab' })
 
-    expect(response.result).toEqual({ saved: 1, duplicates: 0, skipped: 2 })
+    expect(response.result).toEqual({ saved: 1, duplicates: 0, skipped: 2, closed: 0 })
     expect(readLaterDB.add).toHaveBeenCalledTimes(1)
   })
 
@@ -116,5 +118,55 @@ describe('ADD_TAB', () => {
 
     expect(response.result).toMatchObject({ saved: 1, duplicates: 1 })
     await vi.waitFor(() => expect(colors).toContainEqual({ color: '#ff6900', tabId: 2 }))
+  })
+})
+
+describe('ADD_TAB with close', () => {
+  it('leaves tabs open when not asked to close', async () => {
+    openTabs = [tab(1, 'https://a.com')]
+
+    const response = await send({ type: 'add_tab' })
+
+    expect(response.result.closed).toBe(0)
+    expect(chrome.tabs.remove).not.toHaveBeenCalled()
+  })
+
+  it('closes saved and already-saved tabs but keeps one it could not save', async () => {
+    openTabs = [
+      tab(1, 'https://a.com'),
+      tab(2, 'https://b.com', { active: false }),
+      tab(3, 'data:text/html,draft', { active: false }),
+      tab(4, 'https://other.com', { active: false, highlighted: false }),
+    ]
+    readLaterDB.getByIndex.mockImplementation(async (url) =>
+      url === 'https://b.com' ? { id: 5, url } : undefined,
+    )
+
+    const response = await send({ type: 'add_tab', close: true })
+
+    expect(response.result).toEqual({ saved: 1, duplicates: 1, skipped: 1, closed: 2 })
+    expect(chrome.tabs.remove).toHaveBeenCalledWith([1, 2])
+    expect(openTabs.map((t) => t.id)).toEqual([3, 4])
+    expect(chrome.tabs.create).not.toHaveBeenCalled()
+  })
+
+  it('opens a fresh tab first rather than closing the whole window', async () => {
+    openTabs = [tab(1, 'https://a.com'), tab(2, 'https://b.com', { active: false })]
+
+    await send({ type: 'add_tab', close: true })
+
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ windowId: 9 })
+    expect(chrome.tabs.create.mock.invocationCallOrder[0]).toBeLessThan(
+      chrome.tabs.remove.mock.invocationCallOrder[0],
+    )
+  })
+
+  it('closes nothing when nothing could be saved', async () => {
+    openTabs = [tab(1, 'chrome://settings')]
+
+    const response = await send({ type: 'add_tab', close: true })
+
+    expect(response.result.closed).toBe(0)
+    expect(chrome.tabs.remove).not.toHaveBeenCalled()
   })
 })

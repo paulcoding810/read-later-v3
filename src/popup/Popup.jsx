@@ -242,6 +242,19 @@ export function Popup() {
     }
   }
 
+  const saveOpenTabs = async (close) => {
+    const response = await send({ type: messages.ADD_TAB, close })
+    setExpanded(false)
+    if (!response.success) {
+      toast.error(`Could not save: ${response.error}`)
+      return
+    }
+    const summary = summariseSave(response.result)
+    if (response.result.saved) getDBAndSetTabs(queryRef.current)
+    const show = { success: toast.success, error: toast.error, info: toast }[summary.kind]
+    show(summary.message, { description: summary.description })
+  }
+
   const toggleSelected = (id) => {
     setSelected((current) => {
       const next = new Set(current)
@@ -594,20 +607,14 @@ export function Popup() {
                   }
                   label="Save Selected Tabs"
                   hint="Every tab selected in this window — just the current one if you have not multi-selected"
-                  onClick={async () => {
-                    const response = await send({ type: messages.ADD_TAB })
-                    setExpanded(false)
-                    if (!response.success) {
-                      toast.error(`Could not save: ${response.error}`)
-                      return
-                    }
-                    const summary = summariseSave(response.result)
-                    if (response.result.saved) getDBAndSetTabs(query)
-                    const show = { success: toast.success, error: toast.error, info: toast }[
-                      summary.kind
-                    ]
-                    show(summary.message, { description: summary.description })
-                  }}
+                  onClick={() => saveOpenTabs(false)}
+                />
+
+                <MenuItem
+                  icon={<CloseIcon aria-hidden="true" className={menuIcon} />}
+                  label="Save & Close Selected Tabs"
+                  hint="Saves those tabs, then closes the ones now in your list. Tabs that can't be saved stay open."
+                  onClick={() => saveOpenTabs(true)}
                 />
 
                 <MenuItem

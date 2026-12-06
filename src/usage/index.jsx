@@ -263,6 +263,17 @@ function Usage() {
           <Row
             trigger={
               <span className="text-sm text-gray-700 dark:text-gray-300">
+                Save & Close Selected Tabs
+              </span>
+            }
+          >
+            Saves those tabs, then closes every one that is now in your list — including ones you
+            had saved before. A tab that can't be saved stays open, so nothing is lost. It has no
+            key by default; you can give it one in your browser's extension shortcuts settings.
+          </Row>
+          <Row
+            trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">
                 Copy Selected Tab URLs
               </span>
             }
