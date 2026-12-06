@@ -21,8 +21,6 @@ import Tab from '../components/Tab'
 import Groups from '../groups/Groups'
 import '../tailwind.css'
 import { iconCacheDB } from '../helper'
-import { setBadge, setBadgeBackground } from '../utils/badge'
-import { BADGE_DEFAULT } from '../utils/colors'
 import { normalizeTags } from '../utils/tags'
 import { summariseSave } from '../utils/saveSummary'
 import { absoluteDate, relativeDate } from '../utils/date'
@@ -122,18 +120,6 @@ const getGroups = async () => {
   })
 }
 
-const getCount = async () => {
-  return await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: messages.GET_COUNT }, (response) => {
-      if (response?.success) {
-        resolve(response.count)
-      } else {
-        resolve(0)
-      }
-    })
-  })
-}
-
 export function Popup() {
   const { darkMode, toggle: toggleDarkMode } = useDarkMode()
   const [showsGroups, setShowsGroups] = useState(false)
@@ -188,7 +174,6 @@ export function Popup() {
     const { restored, skipped } = response.result
     await getDBAndSetTabs(queryRef.current)
     lookUpCurrentPage()
-    await updateBadge()
     if (skipped) {
       toast(`Restored ${restored} of ${removed.length}`, {
         description: `${plural(skipped, 'tab')} had been saved again in the meantime`,
@@ -198,7 +183,6 @@ export function Popup() {
 
   const deleteTabs = async (ids, describe) => {
     const response = await send({ type: messages.REMOVE_TABS, ids })
-    await updateBadge()
 
     if (!response.success) {
       toast.error(`Could not delete: ${response.error}`)
@@ -347,12 +331,6 @@ export function Popup() {
 
   const handleTagClick = (tag) => {
     setTagFilter((current) => (current === tag ? null : tag))
-  }
-
-  const updateBadge = async () => {
-    const count = await getCount()
-    setBadge(count)
-    setBadgeBackground(BADGE_DEFAULT)
   }
 
   useEffect(() => {

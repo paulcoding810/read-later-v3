@@ -6,6 +6,7 @@ const { readLaterDB, groupDB } = vi.hoisted(() => ({
     count: vi.fn(),
     add: vi.fn(),
     get: vi.fn(),
+    delete: vi.fn(),
     getByIndex: vi.fn(),
   },
   groupDB: { getAll: vi.fn(), add: vi.fn(), getByIndex: vi.fn() },
@@ -219,5 +220,42 @@ describe('saved pages you come back to', () => {
     ).toEqual(row)
     expect((await send({ type: 'get_saved_tab', url: 'https://b.com' })).tab).toBeNull()
     expect((await send({ type: 'get_saved_tab', url: undefined })).tab).toBeNull()
+  })
+})
+
+describe('badges after deleting and undoing', () => {
+  const lastColour = (tabId) => colors.filter((c) => c.tabId === tabId).at(-1)?.color
+
+  beforeEach(async () => {
+    openTabs = [
+      tab(1, 'https://a.com'),
+      tab(2, 'https://b.com', { active: false }),
+      tab(3, 'data:text/html,draft', { active: false, highlighted: false }),
+    ]
+    await send({ type: 'add_tab' })
+    const stored = {
+      100: { id: 100, url: 'https://a.com', title: 'Tab 1' },
+      101: { id: 101, url: 'https://b.com', title: 'Tab 2' },
+    }
+    readLaterDB.get.mockImplementation(async (id) => stored[id])
+    colors.length = 0
+  })
+
+  it('keeps a saved page green when a different row is deleted', async () => {
+    await send({ type: 'remove_tabs', ids: [101] })
+
+    await vi.waitFor(() => expect(lastColour(1)).toBe('#00c950'))
+    expect(lastColour(2)).toBe('#2b7fff')
+    expect(lastColour(3)).toBeUndefined()
+  })
+
+  it('turns a page green again when its row is undone', async () => {
+    const { result } = await send({ type: 'remove_tabs', ids: [101] })
+    await vi.waitFor(() => expect(lastColour(2)).toBe('#2b7fff'))
+
+    await send({ type: 'restore_tabs', tabs: result.tabs })
+
+    await vi.waitFor(() => expect(lastColour(2)).toBe('#00c950'))
+    expect(lastColour(1)).toBe('#00c950')
   })
 })

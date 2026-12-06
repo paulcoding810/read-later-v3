@@ -80,9 +80,19 @@ const showCount = async () => {
   setBadge(String(await readLaterDB.count()))
 }
 
+async function repaintSavedBadges() {
+  await whenReady()
+  const saved = new Set(rows.map((row) => row.url))
+  const tabs = (await chrome.tabs.query({})) ?? []
+  for (const tab of tabs) {
+    const url = savableUrl(tab.url)
+    if (url) setBadgeBackground(saved.has(url) ? BADGE_SAVED : BADGE_DEFAULT, tab.id)
+  }
+}
+
 const updateBadge = async () => {
   await showCount()
-  setBadgeBackground(BADGE_DEFAULT)
+  await repaintSavedBadges().catch(logError)
 }
 
 function logStorageChange(changes, areaName) {
