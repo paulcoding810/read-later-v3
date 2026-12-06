@@ -319,14 +319,15 @@ async function firefoxDriver(ext) {
           `browser.action.openPopup().then(() => 'ok', (e) => e.message)`,
         )
         if (opened !== 'ok') throw new Error(`Could not open the popup: ${opened}`)
-        for (let i = 0; i < 50; i++) {
-          const ready = await evaluate(
+        let ready = false
+        for (let i = 0; i < 50 && !ready; i++) {
+          ready = await evaluate(
             page,
             `Boolean(${popupWindow}?.document.querySelector('[title=Groups]'))`,
           )
-          if (ready) break
-          await sleep(200)
+          if (!ready) await sleep(200)
         }
+        if (!ready) throw new Error('The popup did not open within 10s; run the probe again')
         await sleep(1000)
       },
       inPopup: (fn) => evaluate(page, `(${fn})(${popupWindow})`),
