@@ -71,9 +71,12 @@ async function openWindowsFirefoxShortcutWarning() {
   })
 }
 
+const showCount = async () => {
+  setBadge(String(await readLaterDB.count()))
+}
+
 const updateBadge = async () => {
-  const count = await readLaterDB.count()
-  setBadge(String(count))
+  await showCount()
   setBadgeBackground(BADGE_DEFAULT)
 }
 
@@ -447,7 +450,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 })
 
 chrome.runtime.onStartup.addListener(() => {
-  updateBadge()
+  showCount()
 })
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -671,7 +674,7 @@ const main = async () => {
   } catch (error) {
     logError(error)
   }
-  updateBadge()
+  showCount()
 }
 
 main()
