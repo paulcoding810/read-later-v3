@@ -24,6 +24,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "probe": "pnpm build && node scripts/popup-probe.mjs",
     "fmt": "prettier --write '**/*.{jsx,js,json,css,scss,md}'",
     "zip": "pnpm build && node src/zip.js",
     "zip:firefox": "export BROWSER=firefox && pnpm build && node src/zip.js"

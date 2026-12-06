@@ -85,6 +85,19 @@ pnpm build # for Chrome extension
 pnpm build:firefox # for Firefox add-on
 ```
 
+### 🔍 Checking the popup layout
+
+```bash
+pnpm probe              # 40 rows, light mode
+pnpm probe --dark --rows 3 --scroll 1200
+```
+
+Builds, opens the real popup in Chrome for Testing with seeded rows, prints its measurements, saves a
+screenshot to `qa/popup/` and exits 1 if anything is wider than the space beside the scrollbar. It
+needs Playwright's Chromium (`npx playwright install chromium`) or `CHROME_PATH`, because branded
+Chrome no longer loads unpacked extensions from the command line. On macOS it briefly brings that
+browser to the front, since Chrome only opens a popup in a focused window.
+
 ### 📦 Packing
 
 To create a zip file for distribution, run:
