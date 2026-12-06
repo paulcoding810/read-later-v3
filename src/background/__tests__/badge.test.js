@@ -14,6 +14,7 @@ const { readLaterDB, groupDB } = vi.hoisted(() => ({
 vi.mock('../../helper', () => ({ readLaterDB, groupDB, iconCacheDB: { getAll: vi.fn() } }))
 
 let onCommand
+let onTabUpdated
 let colors
 
 beforeEach(async () => {
@@ -38,6 +39,7 @@ beforeEach(async () => {
       setBadgeText: vi.fn(),
     },
     tabs: {
+      onUpdated: { addListener: (fn) => (onTabUpdated = fn) },
       query: (_, cb) =>
         cb([{ id: 5, url: 'https://new.com', title: 'New', favIconUrl: 'data:image/png;base64,' }]),
     },

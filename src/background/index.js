@@ -5,7 +5,7 @@ import { BADGE_DEFAULT, BADGE_DUPLICATE, BADGE_SAVED, BADGE_SKIPPED } from '../u
 import { isFirefox } from '../utils/browser'
 import { excludeTerms, splitQuery } from '../utils/search'
 import { normalizeTags } from '../utils/tags'
-import { createTab, getCurrentWindowTabsInfo } from '../utils/tabs'
+import { createTab, getCurrentWindowTabsInfo, savableUrl } from '../utils/tabs'
 import devDB from './devdb'
 import { commands, messages } from './message'
 
@@ -86,6 +86,15 @@ function logStorageChange(changes, areaName) {
     console.log('[Old]', changes[item].oldValue)
     console.log('[New]', changes[item].newValue)
   })
+}
+
+async function findSavedTab(url) {
+  const target = savableUrl(url)
+  return target ? ((await readLaterDB.getByIndex(target)) ?? null) : null
+}
+
+async function markIfSaved(tabId, url) {
+  if (await findSavedTab(url)) setBadgeBackground(BADGE_SAVED, tabId)
 }
 
 async function tabExisted(url) {
@@ -557,6 +566,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           sendResponse({ success: false, error: err.message })
         })
       break
+    case messages.GET_SAVED_TAB:
+      findSavedTab(request.url)
+        .then((tab) => {
+          sendResponse({ success: true, tab })
+        })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
     case messages.RESTORE_TABS:
       restoreTabs(request.tabs)
         .then((result) => {
@@ -673,6 +692,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 chrome.action.setBadgeBackgroundColor({ color: BADGE_DEFAULT })
 chrome.action.setBadgeTextColor({ color: 'white' })
 chrome.storage.onChanged.addListener(logStorageChange)
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+  if (info.status === 'complete') markIfSaved(tabId, tab.url).catch(logError)
+})
 chrome.commands.onCommand.addListener(async (command) => {
   switch (command) {
     case commands.SAVE_TABS:

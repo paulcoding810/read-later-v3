@@ -14,6 +14,7 @@ const { readLaterDB, groupDB } = vi.hoisted(() => ({
 vi.mock('../../helper', () => ({ readLaterDB, groupDB, iconCacheDB: { getAll: vi.fn() } }))
 
 let onMessage
+let onTabUpdated
 let openTabs
 let colors
 
@@ -40,6 +41,7 @@ beforeEach(async () => {
       setBadgeText: vi.fn(),
     },
     tabs: {
+      onUpdated: { addListener: (fn) => (onTabUpdated = fn) },
       query: (query, cb) => {
         const found = openTabs.filter((t) =>
           query.highlighted ? t.highlighted : query.active ? t.active : true,
@@ -168,5 +170,54 @@ describe('ADD_TAB with close', () => {
 
     expect(response.result.closed).toBe(0)
     expect(chrome.tabs.remove).not.toHaveBeenCalled()
+  })
+})
+
+describe('saved pages you come back to', () => {
+  it('turns the badge green when a saved page finishes loading', async () => {
+    readLaterDB.getByIndex.mockImplementation(async (url) =>
+      url === 'https://a.com/post' ? { id: 5, url } : undefined,
+    )
+
+    onTabUpdated(7, { status: 'complete' }, { id: 7, url: 'https://a.com/post' })
+
+    await vi.waitFor(() => expect(colors).toContainEqual({ color: '#00c950', tabId: 7 }))
+  })
+
+  it('recognises a saved article opened in Reader View', async () => {
+    readLaterDB.getByIndex.mockImplementation(async (url) =>
+      url === 'https://a.com/post' ? { id: 5, url } : undefined,
+    )
+
+    onTabUpdated(
+      7,
+      { status: 'complete' },
+      { id: 7, url: 'about:reader?url=https%3A%2F%2Fa.com%2Fpost' },
+    )
+
+    await vi.waitFor(() => expect(colors).toContainEqual({ color: '#00c950', tabId: 7 }))
+  })
+
+  it('leaves unsaved pages and still-loading pages alone', async () => {
+    onTabUpdated(7, { status: 'complete' }, { id: 7, url: 'https://not-saved.com' })
+    onTabUpdated(8, { status: 'loading' }, { id: 8, url: 'https://a.com/post' })
+    onTabUpdated(9, { status: 'complete' }, { id: 9, url: 'chrome://settings' })
+    await new Promise((r) => setTimeout(r, 20))
+
+    expect(colors.filter((c) => c.tabId)).toEqual([])
+    expect(readLaterDB.getByIndex).toHaveBeenCalledTimes(1)
+  })
+
+  it('looks up the page in the popup by its address', async () => {
+    const row = { id: 5, url: 'https://a.com/post', title: 'Post', date: 1, tags: ['rust'] }
+    readLaterDB.getByIndex.mockImplementation(async (url) => (url === row.url ? row : undefined))
+
+    expect((await send({ type: 'get_saved_tab', url: 'https://a.com/post' })).tab).toEqual(row)
+    expect(
+      (await send({ type: 'get_saved_tab', url: 'about:reader?url=https%3A%2F%2Fa.com%2Fpost' }))
+        .tab,
+    ).toEqual(row)
+    expect((await send({ type: 'get_saved_tab', url: 'https://b.com' })).tab).toBeNull()
+    expect((await send({ type: 'get_saved_tab', url: undefined })).tab).toBeNull()
   })
 })

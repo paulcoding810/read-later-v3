@@ -14,6 +14,7 @@ export const messages = {
   SAVE_GROUPS: 'save_groups',
   ADD_TO_GROUP: 'add_to_group',
   REMOVE_TABS: 'remove_tabs',
+  GET_SAVED_TAB: 'get_saved_tab',
   RESTORE_TABS: 'restore_tabs',
   ADD_TAGS: 'add_tags',
   REMOVE_TAGS: 'remove_tags',

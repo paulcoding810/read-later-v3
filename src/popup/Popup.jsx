@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import packageData from '../../package.json'
 import AddIcon from '../assets/circle_plus.svg?react'
+import CheckIcon from '../assets/check.svg?react'
 import CloseIcon from '../assets/close.svg?react'
 import CopyIcon from '../assets/copy.svg?react'
 import DeleteIcon from '../assets/delete.svg?react'
@@ -24,6 +25,7 @@ import { setBadge, setBadgeBackground } from '../utils/badge'
 import { BADGE_DEFAULT } from '../utils/colors'
 import { normalizeTags } from '../utils/tags'
 import { summariseSave } from '../utils/saveSummary'
+import { absoluteDate, relativeDate } from '../utils/date'
 import { isFirefox } from '../utils/browser'
 import { save2Json } from '../utils/file'
 import { createTab, getCurrentWindowTabs, resetIconCache } from '../utils/tabs'
@@ -150,6 +152,17 @@ export function Popup() {
   const [bulkTag, setBulkTag] = useState('')
   const queryRef = useRef(query)
   queryRef.current = query
+  const [currentPage, setCurrentPage] = useState(null)
+
+  const lookUpCurrentPage = useCallback(async () => {
+    const [active] = await getCurrentWindowTabs(false).catch(() => [])
+    const response = await send({ type: messages.GET_SAVED_TAB, url: active?.url })
+    setCurrentPage(response.success ? response.tab : null)
+  }, [])
+
+  useEffect(() => {
+    lookUpCurrentPage()
+  }, [lookUpCurrentPage])
 
   const getDBAndSetTabs = useCallback(async (query) => {
     setIsLoading(true)
@@ -174,6 +187,7 @@ export function Popup() {
     }
     const { restored, skipped } = response.result
     await getDBAndSetTabs(queryRef.current)
+    lookUpCurrentPage()
     await updateBadge()
     if (skipped) {
       toast(`Restored ${restored} of ${removed.length}`, {
@@ -192,6 +206,7 @@ export function Popup() {
       return
     }
 
+    lookUpCurrentPage()
     const removed = response.result.tabs
     if (removed.length < ids.length) getDBAndSetTabs(queryRef.current)
     if (removed.length === 0) return
@@ -251,6 +266,7 @@ export function Popup() {
     }
     const summary = summariseSave(response.result)
     if (response.result.saved) getDBAndSetTabs(queryRef.current)
+    lookUpCurrentPage()
     const show = { success: toast.success, error: toast.error, info: toast }[summary.kind]
     show(summary.message, { description: summary.description })
   }
@@ -352,6 +368,8 @@ export function Popup() {
     return () => clearTimeout(timer)
   }, [query])
 
+  const shownPage = currentPage && (tabs.find((tab) => tab.id === currentPage.id) ?? currentPage)
+
   const visibleTabs = tagFilter ? tabs.filter((tab) => (tab.tags ?? []).includes(tagFilter)) : tabs
 
   const toaster = (
@@ -411,6 +429,22 @@ export function Popup() {
             />
           </button>
         </div>
+        {shownPage && (
+          <div className="flex items-center gap-1.5 rounded-sm border border-green-200 bg-green-50 px-2 py-1 text-xs text-green-800 dark:border-green-900 dark:bg-green-950/40 dark:text-green-200">
+            <CheckIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="min-w-0 flex-1 truncate" title={absoluteDate(shownPage.date)}>
+              This page is saved
+              {relativeDate(shownPage.date) && ` · ${relativeDate(shownPage.date)}`}
+              {shownPage.tags?.length ? ` · ${shownPage.tags.join(', ')}` : ''}
+            </span>
+            <button
+              className="shrink-0 rounded-sm px-1.5 py-0.5 font-medium hover:bg-green-100 dark:hover:bg-green-900/50"
+              onClick={() => removeTab(shownPage)}
+            >
+              Remove
+            </button>
+          </div>
+        )}
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="text-gray-500 dark:text-gray-400">{selected.size} selected</span>

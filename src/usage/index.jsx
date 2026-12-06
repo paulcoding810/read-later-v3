@@ -108,6 +108,15 @@ function Usage() {
           title="Opening a saved tab"
           description="Modifiers on a row in the saved list. They combine — Shift + Ctrl opens privately and removes the entry."
         >
+          <Row
+            trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">This page is saved</span>
+            }
+          >
+            When the tab you are on is in your list, the popup says so at the top, with when you
+            saved it and its tags. Remove takes it off the list, and Undo puts it back. The badge
+            also stays green on a saved page, even after a reload or when you open it again later.
+          </Row>
           <Row trigger={<Combo keys={['Click']} />}>
             Open in a background tab, right after the current one. The entry stays in the list.
           </Row>

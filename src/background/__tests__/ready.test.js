@@ -36,7 +36,7 @@ function installChrome() {
       setBadgeText: () => {},
       setBadgeTextColor: () => {},
     },
-    tabs: { query: () => {}, create: () => {} },
+    tabs: { query: () => {}, create: () => {}, onUpdated: { addListener: () => {} } },
   }
 }
 

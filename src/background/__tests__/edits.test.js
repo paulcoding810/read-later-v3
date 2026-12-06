@@ -56,7 +56,7 @@ beforeEach(async () => {
       setBadgeText: () => {},
       setBadgeTextColor: () => {},
     },
-    tabs: { query: () => {}, create: () => {} },
+    tabs: { query: () => {}, create: () => {}, onUpdated: { addListener: () => {} } },
   }
   readLaterDB.getAll.mockImplementation(async () => rows)
   readLaterDB.count.mockResolvedValue(rows.length)
