@@ -21,6 +21,7 @@
 
 # secrets
 secrets.*.js
+store-secrets.env
 
 # qa agent artifacts
 /qa
