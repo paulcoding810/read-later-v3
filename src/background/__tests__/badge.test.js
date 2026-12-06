@@ -51,13 +51,14 @@ afterEach(() => {
   delete globalThis.chrome
 })
 
-it('uses the default blue as the badge colour for every tab', async () => {
+it('uses the default blue with white text for every tab', async () => {
   readLaterDB.getAll.mockResolvedValue([])
 
   await import('../index')
   await vi.waitFor(() => expect(chrome.action.setBadgeText).toHaveBeenCalled())
 
   expect(colors).toEqual([{ color: '#2b7fff' }])
+  expect(chrome.action.setBadgeTextColor).toHaveBeenCalledWith({ color: 'white' })
 })
 
 it('keeps the green of a save that lands while the worker is still waking', async () => {

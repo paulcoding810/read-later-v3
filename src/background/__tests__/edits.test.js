@@ -51,7 +51,11 @@ beforeEach(async () => {
       local: { get: vi.fn().mockResolvedValue({ synced: true }), set: vi.fn() },
       onChanged: { addListener: () => {} },
     },
-    action: { setBadgeBackgroundColor: () => {}, setBadgeText: () => {} },
+    action: {
+      setBadgeBackgroundColor: () => {},
+      setBadgeText: () => {},
+      setBadgeTextColor: () => {},
+    },
     tabs: { query: () => {}, create: () => {} },
   }
   readLaterDB.getAll.mockImplementation(async () => rows)
