@@ -653,7 +653,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true
 })
 
-chrome.action.setBadgeBackgroundColor({ color: 'blue' })
+chrome.action.setBadgeBackgroundColor({ color: BADGE_DEFAULT })
 chrome.storage.onChanged.addListener(logStorageChange)
 chrome.commands.onCommand.addListener(async (command) => {
   switch (command) {
