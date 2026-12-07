@@ -94,6 +94,29 @@ jobs:
       - name: Archive the source for review
         run: git archive --format=zip --output dist/source.zip HEAD
 
+      - name: Write AMO metadata
+        env:
+          APPROVAL_NOTES: |
+            The add-on is bundled and minified with Vite; the source code is attached to this version.
+
+            To reproduce the build (Node.js 22, pnpm 9):
+              pnpm install --frozen-lockfile
+              pnpm build:firefox
+            The built add-on is written to build/firefox.
+
+            The same steps are in README.md under "Reproducing a release build".
+        run: |
+          version="${TAG#v}"
+          awk -v v="$version" '
+            /^## \[/ { if (found) exit; found = index($0, "[" v "]") > 0; next }
+            found
+          ' CHANGELOG.md | sed 's/^### //' | sed '/./,$!d' > dist/release-notes.txt
+          jq -n --rawfile notes dist/release-notes.txt --arg approval "$APPROVAL_NOTES" '
+            { version: ({ approval_notes: $approval }
+              + if ($notes | test("\\S")) then { release_notes: { "en-US": ($notes | sub("\\s+$"; "")) } } else {} end) }
+          ' > dist/amo-metadata.json
+          cat dist/amo-metadata.json
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -108,5 +131,6 @@ jobs:
           --channel=listed
           --source-dir dist/extension
           --upload-source-code dist/source.zip
+          --amo-metadata dist/amo-metadata.json
           --artifacts-dir dist/signed
           --approval-timeout=0
