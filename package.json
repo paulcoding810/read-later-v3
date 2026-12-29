@@ -26,6 +26,7 @@
     "test:watch": "vitest",
     "probe": "pnpm build && node scripts/popup-probe.mjs",
     "probe:firefox": "pnpm build:firefox && node scripts/popup-probe.mjs --browser firefox",
+    "store:screenshots": "pnpm build && node scripts/store-capture.mjs && node scripts/store-compose.mjs",
     "fmt": "prettier --write '**/*.{jsx,js,json,css,scss,md}'",
     "zip": "pnpm build && node src/zip.js",
     "zip:firefox": "export BROWSER=firefox && pnpm build && node src/zip.js"
