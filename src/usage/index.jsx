@@ -299,6 +299,16 @@ function Usage() {
           </Row>
           <Row
             trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                Save All Tabs in Window
+              </span>
+            }
+          >
+            Saves every tab in the current window, whether it is highlighted or not. Pinned tabs are
+            left out, and tabs already saved are counted, not saved twice.
+          </Row>
+          <Row
+            trigger={
               <span className="text-sm text-gray-700 dark:text-gray-300">Right-click a link</span>
             }
           >

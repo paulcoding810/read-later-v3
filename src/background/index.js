@@ -187,8 +187,8 @@ async function closeTabs(ids) {
   return ids.length
 }
 
-async function getAndSaveTabsToReadLater({ close = false } = {}) {
-  const { tabs, skipped } = await getCurrentWindowTabsInfo(true)
+async function getAndSaveTabsToReadLater({ close = false, everyTab = false } = {}) {
+  const { tabs, skipped } = await getCurrentWindowTabsInfo(true, { everyTab })
   const inList = []
   let saved = 0
   let duplicates = 0
@@ -570,7 +570,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         })
       break
     case messages.ADD_TAB:
-      getAndSaveTabsToReadLater({ close: request.close === true })
+      getAndSaveTabsToReadLater({
+        close: request.close === true,
+        everyTab: request.everyTab === true,
+      })
         .then((result) => {
           sendResponse({ success: true, result })
         })

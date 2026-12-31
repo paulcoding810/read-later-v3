@@ -359,8 +359,10 @@ async function cacheTabIcons(tabs) {
   }
 }
 
-export async function getCurrentWindowTabsInfo(highlighted) {
-  const all = await getCurrentWindowTabs(highlighted)
+export async function getCurrentWindowTabsInfo(highlighted, { everyTab = false } = {}) {
+  const all = everyTab
+    ? ((await chrome.tabs.query({ currentWindow: true })) ?? []).filter((tab) => !tab.pinned)
+    : await getCurrentWindowTabs(highlighted)
   const tabs = all.filter(isTabValid)
   await cacheTabIcons(tabs)
   return {

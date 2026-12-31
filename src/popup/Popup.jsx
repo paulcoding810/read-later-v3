@@ -274,8 +274,8 @@ export function Popup() {
     }
   }
 
-  const saveOpenTabs = async (close) => {
-    const response = await send({ type: messages.ADD_TAB, close })
+  const saveOpenTabs = async (close, everyTab = false) => {
+    const response = await send({ type: messages.ADD_TAB, close, everyTab })
     setExpanded(false)
     if (!response.success) {
       toast.error(`Could not save: ${response.error}`)
@@ -722,6 +722,13 @@ export function Popup() {
                   label="Save & Close Selected Tabs"
                   hint="Saves those tabs, then closes the ones now in your list. Tabs that can't be saved stay open."
                   onClick={() => saveOpenTabs(true)}
+                />
+
+                <MenuItem
+                  icon={<AddIcon aria-hidden="true" className={menuIcon} />}
+                  label="Save All Tabs in Window"
+                  hint="Saves every tab in this window, highlighted or not. Pinned tabs are left out."
+                  onClick={() => saveOpenTabs(false, true)}
                 />
 
                 <MenuItem

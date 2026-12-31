@@ -356,3 +356,29 @@ describe('tracking parameters', () => {
     await vi.waitFor(() => expect(colors).toContainEqual({ color: '#00c950', tabId: 7 }))
   })
 })
+
+describe('saving every tab in the window', () => {
+  it('saves highlighted and unhighlighted tabs but leaves pinned ones', async () => {
+    openTabs = [
+      tab(1, 'https://a.com'),
+      tab(2, 'https://b.com', { highlighted: false, active: false }),
+      tab(3, 'https://mail.com', { highlighted: false, active: false, pinned: true }),
+    ]
+
+    const response = await send({ type: 'add_tab', everyTab: true })
+
+    expect(response.result).toMatchObject({ saved: 2, skipped: 0 })
+    expect(readLaterDB.add.mock.calls.map(([row]) => row.url)).toEqual([
+      'https://a.com',
+      'https://b.com',
+    ])
+  })
+
+  it('still saves only the highlighted tabs by default', async () => {
+    openTabs = [tab(1, 'https://a.com'), tab(2, 'https://b.com', { highlighted: false })]
+
+    const response = await send({ type: 'add_tab' })
+
+    expect(response.result.saved).toBe(1)
+  })
+})
