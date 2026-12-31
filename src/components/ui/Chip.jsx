@@ -7,7 +7,7 @@ export function Chip({ children, onClick, onRemove, removeLabel, tone = 'neutral
   }
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-0.5 rounded-full px-1.5 py-px text-[11px] leading-4 ${tones[tone]}`}
+      className={`group/chip inline-flex max-w-full items-center gap-0.5 rounded-full px-1.5 py-px text-[11px] leading-4 ${tones[tone]}`}
     >
       <button
         type="button"
@@ -24,7 +24,7 @@ export function Chip({ children, onClick, onRemove, removeLabel, tone = 'neutral
         <button
           type="button"
           aria-label={removeLabel}
-          className="hover:text-danger opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          className="hover:text-danger hidden group-hover/chip:inline-flex focus-visible:inline-flex"
           onClick={(e) => {
             e.stopPropagation()
             onRemove()

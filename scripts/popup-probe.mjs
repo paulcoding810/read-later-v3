@@ -367,7 +367,7 @@ const measure = `async (win) => {
   scroller.scrollTop = ${Number(args.scroll)}
   await new Promise((r) => win.setTimeout(r, 200))
   const right = (el) => el && Math.round(el.getBoundingClientRect().right)
-  const row = doc.querySelector('.group.relative')
+  const row = doc.querySelector('[data-row]')
   return JSON.stringify({
     window: { width: win.innerWidth, height: win.innerHeight },
     page: {
@@ -384,7 +384,7 @@ const measure = `async (win) => {
     rightEdges: {
       groupsButton: right(doc.querySelector('[title=Groups]')),
       row: right(row),
-      rowButtons: right(row?.querySelector('.absolute')),
+      rowButtons: right(row?.querySelector('[data-row-actions]')),
     },
     headerTop: Math.round(doc.querySelector('[title=Groups]').getBoundingClientRect().top),
   })

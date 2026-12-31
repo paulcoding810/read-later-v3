@@ -5,8 +5,13 @@ import CheckIcon from '../assets/check.svg?react'
 import AddIcon from '../assets/add.svg?react'
 import EditIcon from '../assets/edit.svg?react'
 import { absoluteDate, relativeDate } from '../utils/date'
+import { displayUrl } from '../utils/displayUrl'
 import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTags, suggestTags } from '../utils/tags'
 import { createTab, getIcon, s2IconUrl } from '../utils/tabs'
+import { Chip, SuggestionChip } from './ui/Chip'
+
+const actionClass =
+  'flex size-6 items-center justify-center rounded-control text-fg-subtle transition-colors hover:bg-surface-raised hover:text-fg'
 
 export default function Tab({
   title,
@@ -15,6 +20,7 @@ export default function Tab({
   tags = [],
   selected = false,
   active = false,
+  wide = false,
   onToggleSelect,
   onRemove,
   onTagsChange,
@@ -92,197 +98,198 @@ export default function Tab({
     }
   }
 
+  const tint = active
+    ? 'bg-accent-soft shadow-[inset_2px_0_0_var(--accent)]'
+    : selected
+      ? 'bg-accent-soft'
+      : 'hover:bg-surface-sunken'
+
   return (
     <div
-      className={`group relative mb-1 flex cursor-pointer flex-row items-center gap-2 rounded-sm border p-2 text-black transition-colors hover:border-gray-300 hover:bg-gray-50 active:bg-blue-50 dark:text-gray-200 dark:hover:border-gray-600 dark:hover:bg-gray-700 dark:active:bg-blue-950/40 ${
-        selected
-          ? 'border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30'
-          : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
-      } ${active ? 'ring-2 ring-blue-400 dark:ring-blue-500' : ''}`}
+      data-row
       ref={rowRef}
       aria-current={active || undefined}
       onClick={handleClick}
+      className={`group border-line relative flex cursor-pointer items-start gap-2.5 border-b px-2.5 py-2 transition-colors last:border-b-0 ${tint}`}
     >
-      <button
-        aria-label={selected ? 'Deselect' : 'Select'}
-        aria-pressed={selected}
-        onClick={(e) => {
-          e.stopPropagation()
-          onToggleSelect()
-        }}
-        className={`flex size-4 shrink-0 items-center justify-center rounded-xs border transition-opacity ${
-          selected
-            ? 'border-blue-500 bg-blue-500 text-white opacity-100'
-            : 'border-gray-300 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 dark:border-gray-500'
-        }`}
-      >
-        {selected && <CheckIcon className="size-3" />}
-      </button>
-      {iconSrc ? (
-        <img
-          className="h-6 w-6 shrink-0"
-          src={iconSrc}
-          alt=""
-          onError={() => setFailedSrc(iconSrc)}
-        />
-      ) : (
-        <div className="h-6 w-6 shrink-0" />
-      )}
-      <div className="min-w-0 flex-1">
-        {renaming ? (
-          <input
-            autoFocus
-            defaultValue={title}
-            aria-label="Title"
-            maxLength={500}
-            onFocus={(e) => e.target.select()}
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur()
-              if (e.key === 'Escape') {
-                e.stopPropagation()
-                e.currentTarget.value = title
-                e.currentTarget.blur()
-              }
-            }}
-            onBlur={(e) => {
-              setRenaming(false)
-              const next = e.target.value.trim()
-              if (next && next !== title) onTitleChange(next)
-            }}
-            className="block w-full rounded-sm border border-blue-400 px-1 text-sm font-medium text-gray-900 outline-hidden dark:bg-gray-900 dark:text-gray-100"
+      <div className="relative mt-px size-4 shrink-0">
+        {iconSrc ? (
+          <img
+            className={`size-4 rounded-[3px] transition-opacity ${
+              selected ? 'opacity-0' : 'group-focus-within:opacity-0 group-hover:opacity-0'
+            }`}
+            src={iconSrc}
+            alt=""
+            onError={() => setFailedSrc(iconSrc)}
           />
         ) : (
-          <button
-            title={title}
-            onClick={(e) => {
-              e.stopPropagation()
-              handleClick(e)
-            }}
-            className="block w-full overflow-hidden text-left text-sm font-medium text-ellipsis whitespace-nowrap text-gray-900 focus-visible:underline dark:text-gray-100"
-          >
-            {title}
-          </button>
+          <span
+            className={`bg-surface-sunken block size-4 rounded-[3px] ${
+              selected ? 'opacity-0' : 'group-focus-within:opacity-0 group-hover:opacity-0'
+            }`}
+          />
         )}
-        <div className="flex items-baseline gap-1.5 text-xs text-gray-500 dark:text-gray-300">
-          <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-            {url}
-          </span>
-          {saved && (
-            <span title={absoluteDate(date)} className="shrink-0 text-gray-400 dark:text-gray-500">
-              {saved}
-            </span>
+        <button
+          aria-label={selected ? 'Deselect' : 'Select'}
+          aria-pressed={selected}
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleSelect()
+          }}
+          className={`absolute inset-0 flex items-center justify-center rounded-[4px] border transition-opacity ${
+            selected
+              ? 'border-accent bg-accent text-white opacity-100'
+              : 'border-line-strong bg-surface opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
+          }`}
+        >
+          {selected && <CheckIcon className="size-3" />}
+        </button>
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex h-4 items-center gap-2">
+          {renaming ? (
+            <input
+              autoFocus
+              defaultValue={title}
+              aria-label="Title"
+              maxLength={500}
+              onFocus={(e) => e.target.select()}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur()
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  e.currentTarget.value = title
+                  e.currentTarget.blur()
+                }
+              }}
+              onBlur={(e) => {
+                setRenaming(false)
+                const next = e.target.value.trim()
+                if (next && next !== title) onTitleChange(next)
+              }}
+              className="rounded-control border-accent bg-surface text-fg -mx-1 h-6 min-w-0 flex-1 border px-1 text-[13px] font-medium outline-none"
+            />
+          ) : (
+            <button
+              title={title}
+              onClick={(e) => {
+                e.stopPropagation()
+                handleClick(e)
+              }}
+              className="text-fg min-w-0 flex-1 truncate text-left text-[13px] leading-4 font-medium focus-visible:underline focus-visible:outline-none"
+            >
+              {title}
+            </button>
+          )}
+
+          {!renaming && (
+            <>
+              {saved && (
+                <span
+                  title={absoluteDate(date)}
+                  className="text-fg-subtle shrink-0 text-[11px] group-focus-within:hidden group-hover:hidden"
+                >
+                  {saved}
+                </span>
+              )}
+              <div
+                data-row-actions
+                className="-my-1 hidden shrink-0 items-center group-focus-within:flex group-hover:flex"
+              >
+                {tags.length < MAX_TAGS && (
+                  <button
+                    aria-label="Add tag"
+                    title="Add tag"
+                    className={actionClass}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setIsAdding(true)
+                    }}
+                  >
+                    <AddIcon className="size-3.5 [&_*]:stroke-current" />
+                  </button>
+                )}
+                <button
+                  aria-label="Edit title"
+                  title="Edit title"
+                  className={actionClass}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setRenaming(true)
+                  }}
+                >
+                  <EditIcon className="size-3.5 [&_path]:fill-current" />
+                </button>
+                <button
+                  aria-label={isCopied ? 'URL copied' : 'Copy URL'}
+                  title={isCopied ? 'Copied' : 'Copy URL'}
+                  className={actionClass}
+                  onClick={handleCopy}
+                >
+                  {isCopied ? (
+                    <CheckIcon className="text-success size-3.5" />
+                  ) : (
+                    <CopyIcon className="size-3.5 [&_path]:fill-current" />
+                  )}
+                </button>
+                <button
+                  aria-label={`Remove ${title}`}
+                  title="Remove"
+                  className={`${actionClass} hover:!text-danger`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onRemove()
+                  }}
+                >
+                  <CloseIcon className="size-3.5" />
+                </button>
+              </div>
+            </>
           )}
         </div>
-        {(tags.length > 0 || isAdding) && (
-          <div
-            className="mt-1 flex flex-wrap items-center gap-1"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="flex items-center gap-0.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-400"
-              >
-                <button
-                  className="hover:text-blue-600 dark:hover:text-blue-300"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onTagClick(tag)
-                  }}
-                >
-                  {tag}
-                </button>
-                <button
-                  aria-label={`Remove tag ${tag}`}
-                  className="opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-500"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    commitTags(tags.filter((t) => t !== tag))
-                  }}
-                >
-                  <CloseIcon className="size-3" />
-                </button>
-              </span>
-            ))}
-            {isAdding && (
-              <input
-                autoFocus
-                value={draft}
-                maxLength={MAX_TAG_LENGTH}
-                placeholder="tag"
-                className="w-20 rounded-full border border-gray-300 px-1.5 py-0.5 text-xs outline-hidden dark:border-gray-600 dark:bg-gray-800"
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={handleTagKeyDown}
-                onBlur={() => {
-                  setIsAdding(false)
-                  setDraft('')
-                }}
-              />
-            )}
-            {isAdding &&
-              suggestTags(knownTags, draft, tags, 4).map((tag) => (
-                <button
-                  key={tag}
-                  className="rounded-full border border-dashed border-gray-300 px-1.5 py-0.5 text-xs text-gray-500 hover:border-blue-400 hover:text-blue-600 dark:border-gray-600 dark:text-gray-400"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    commitTags([...tags, tag])
-                  }}
-                >
-                  {tag}
-                </button>
-              ))}
-          </div>
-        )}
-      </div>
-      <div
-        className={`absolute top-1 right-1 flex gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 ${renaming ? 'hidden' : ''}`}
-      >
-        {tags.length < MAX_TAGS && (
-          <button
-            aria-label="Add tag"
-            className="dark:hover:bg-blue rounded-sm border border-gray-200 bg-white p-1 text-blue-400 shadow-sm transition-all hover:bg-blue-50 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-blue-300 dark:hover:border-blue-800"
-            onClick={(e) => {
-              e.stopPropagation()
-              setIsAdding(true)
-            }}
-          >
-            <AddIcon className="h-4 w-4" alt="Add tag" title="Add tag" />
-          </button>
-        )}
-        <button
-          aria-label="Edit title"
-          className="dark:hover:bg-blue rounded-sm border border-gray-200 bg-white p-1 text-blue-400 shadow-sm transition-all hover:bg-blue-50 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-blue-300 dark:hover:border-blue-800"
-          onClick={(e) => {
-            e.stopPropagation()
-            setRenaming(true)
-          }}
+
+        <div
+          className="mt-1 flex min-w-0 flex-wrap items-center gap-1"
+          onClick={(e) => (tags.length || isAdding ? e.stopPropagation() : undefined)}
         >
-          <EditIcon className="h-4 w-4 [&_path]:fill-current" />
-        </button>
-        <button
-          aria-label={isCopied ? 'URL copied' : 'Copy URL'}
-          className="dark:hover:bg-blue rounded-sm border border-gray-200 bg-white p-1 text-blue-400 shadow-sm transition-all hover:bg-blue-50 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-blue-300 dark:hover:border-blue-800"
-          onClick={handleCopy}
-        >
-          {isCopied ? (
-            <CheckIcon className="h-4 w-4" alt="Copied" title="Copied" />
-          ) : (
-            <CopyIcon className="h-4 w-4" alt="Copy URL" title="Copy URL" />
+          <span className="text-fg-subtle mr-0.5 max-w-full truncate text-[11.5px] leading-4">
+            {displayUrl(url, { withPath: wide })}
+          </span>
+          {tags.map((tag) => (
+            <Chip
+              key={tag}
+              onClick={() => onTagClick(tag)}
+              onRemove={() => commitTags(tags.filter((t) => t !== tag))}
+              removeLabel={`Remove tag ${tag}`}
+            >
+              {tag}
+            </Chip>
+          ))}
+          {isAdding && (
+            <input
+              autoFocus
+              value={draft}
+              maxLength={MAX_TAG_LENGTH}
+              placeholder="tag"
+              className="border-accent bg-surface text-fg h-[18px] w-20 rounded-full border px-1.5 text-[11px] outline-none"
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={handleTagKeyDown}
+              onBlur={() => {
+                setIsAdding(false)
+                setDraft('')
+              }}
+            />
           )}
-        </button>
-        <button
-          aria-label={`Remove ${title}`}
-          className="dark:hover:bg-red rounded-sm border border-gray-200 bg-white p-1 text-red-400 shadow-sm transition-all hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:bg-gray-900 dark:text-red-300 dark:hover:border-red-800"
-          onClick={(e) => {
-            e.stopPropagation()
-            onRemove()
-          }}
-        >
-          <CloseIcon className="h-4 w-4" alt="Remove Tab" title="Remove Tab" />
-        </button>
+          {isAdding &&
+            suggestTags(knownTags, draft, tags, 4).map((tag) => (
+              <SuggestionChip key={tag} onPick={() => commitTags([...tags, tag])}>
+                {tag}
+              </SuggestionChip>
+            ))}
+        </div>
       </div>
     </div>
   )
