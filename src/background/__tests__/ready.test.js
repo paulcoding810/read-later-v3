@@ -27,6 +27,7 @@ function installChrome() {
       getPlatformInfo: (cb) => cb({ os: 'mac' }),
     },
     commands: { onCommand: { addListener: () => {} } },
+    contextMenus: { create: vi.fn(), removeAll: vi.fn(), onClicked: { addListener: () => {} } },
     storage: {
       local: { get: vi.fn().mockResolvedValue({ synced: true }), set: vi.fn() },
       onChanged: { addListener: () => {} },

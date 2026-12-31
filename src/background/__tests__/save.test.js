@@ -16,6 +16,7 @@ vi.mock('../../helper', () => ({ readLaterDB, groupDB, iconCacheDB: { getAll: vi
 
 let onMessage
 let onTabUpdated
+let onMenuClicked
 let openTabs
 let colors
 
@@ -32,6 +33,11 @@ beforeEach(async () => {
       getPlatformInfo: (cb) => cb({ os: 'mac' }),
     },
     commands: { onCommand: { addListener: () => {} } },
+    contextMenus: {
+      create: vi.fn(),
+      removeAll: vi.fn((cb) => cb?.()),
+      onClicked: { addListener: (fn) => (onMenuClicked = fn) },
+    },
     storage: {
       local: { get: vi.fn().mockResolvedValue({ synced: true }), set: vi.fn() },
       onChanged: { addListener: () => {} },
@@ -257,5 +263,63 @@ describe('badges after deleting and undoing', () => {
 
     await vi.waitFor(() => expect(lastColour(2)).toBe('#00c950'))
     expect(lastColour(1)).toBe('#00c950')
+  })
+})
+
+describe('right-click menu', () => {
+  it('saves a link without opening it, using the link text as the title', async () => {
+    onMenuClicked(
+      { menuItemId: 'save-link', linkUrl: 'https://a.com/post', linkText: '  A post ' },
+      tab(1, 'https://other.com'),
+    )
+
+    await vi.waitFor(() =>
+      expect(readLaterDB.add).toHaveBeenCalledWith(
+        expect.objectContaining({ url: 'https://a.com/post', title: 'A post' }),
+      ),
+    )
+  })
+
+  it('falls back to the address when a link has no text', async () => {
+    onMenuClicked(
+      { menuItemId: 'save-link', linkUrl: 'https://a.com/img' },
+      tab(1, 'https://x.com'),
+    )
+
+    await vi.waitFor(() =>
+      expect(readLaterDB.add).toHaveBeenCalledWith(
+        expect.objectContaining({ url: 'https://a.com/img', title: 'https://a.com/img' }),
+      ),
+    )
+  })
+
+  it('does not save a link twice', async () => {
+    readLaterDB.getByIndex.mockResolvedValue({ id: 5, url: 'https://a.com/post' })
+
+    onMenuClicked(
+      { menuItemId: 'save-link', linkUrl: 'https://a.com/post' },
+      tab(1, 'https://x.com'),
+    )
+
+    await vi.waitFor(() =>
+      expect(readLaterDB.getByIndex).toHaveBeenCalledWith('https://a.com/post'),
+    )
+    expect(readLaterDB.add).not.toHaveBeenCalled()
+  })
+
+  it('ignores links that are not web pages', async () => {
+    onMenuClicked({ menuItemId: 'save-link', linkUrl: 'mailto:me@x.com' }, tab(1, 'https://x.com'))
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(readLaterDB.add).not.toHaveBeenCalled()
+  })
+
+  it('saves the page it was opened on and turns its badge green', async () => {
+    onMenuClicked({ menuItemId: 'save-page' }, tab(4, 'https://a.com/page', { title: 'A page' }))
+
+    await vi.waitFor(() => expect(colors).toContainEqual({ color: '#00c950', tabId: 4 }))
+    expect(readLaterDB.add).toHaveBeenCalledWith(
+      expect.objectContaining({ url: 'https://a.com/page', title: 'A page' }),
+    )
   })
 })

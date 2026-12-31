@@ -208,6 +208,48 @@ async function getAndSaveTabsToReadLater({ close = false } = {}) {
   return { saved, duplicates, skipped: skipped.length, closed }
 }
 
+async function saveUrl(rawUrl, title) {
+  const url = savableUrl(rawUrl)
+  if (!url) return 'skipped'
+  if (await tabExisted(url)) return 'duplicate'
+  const row = { url, title: title?.trim() || url, date: Date.now() }
+  const id = await readLaterDB.add(row)
+  indexAdd({ ...row, id })
+  await updateBadge()
+  return 'saved'
+}
+
+const menus = { SAVE_LINK: 'save-link', SAVE_PAGE: 'save-page' }
+
+function createMenus() {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: menus.SAVE_LINK,
+      title: 'Save link to Read Later',
+      contexts: ['link'],
+    })
+    chrome.contextMenus.create({
+      id: menus.SAVE_PAGE,
+      title: 'Save page to Read Later',
+      contexts: ['page'],
+    })
+  })
+}
+
+async function saveFromMenu(info, tab) {
+  if (info.menuItemId === menus.SAVE_LINK) {
+    return saveUrl(info.linkUrl, info.linkText)
+  }
+  if (info.menuItemId === menus.SAVE_PAGE && tab) {
+    const outcome = await saveUrl(tab.url, tab.title)
+    const color = { saved: BADGE_SAVED, duplicate: BADGE_DUPLICATE, skipped: BADGE_SKIPPED }[
+      outcome
+    ]
+    setBadgeBackground(color, tab.id)
+    return outcome
+  }
+}
+
 /**
  * Merge an exported backup back in. Existing rows win: a tab whose URL is already saved
  * and a group whose name is taken are both skipped rather than overwritten.
@@ -479,7 +521,12 @@ async function seedDevData() {
   }
 }
 
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  saveFromMenu(info, tab).catch(logError)
+})
+
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  createMenus()
   if (reason === 'install') {
     await openWindowsFirefoxShortcutWarning()
   }

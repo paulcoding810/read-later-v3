@@ -282,6 +282,14 @@ function Usage() {
           </Row>
           <Row
             trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">Right-click a link</span>
+            }
+          >
+            Save link to Read Later adds it to your list without opening it, titled with the link
+            text. Right-click anywhere else on a page for Save page to Read Later.
+          </Row>
+          <Row
+            trigger={
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Copy Selected Tab URLs
               </span>

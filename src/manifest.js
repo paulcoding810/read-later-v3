@@ -63,5 +63,5 @@ export default defineManifest({
       matches: [],
     },
   ],
-  permissions: ['storage', 'tabs'],
+  permissions: ['storage', 'tabs', 'contextMenus'],
 })
