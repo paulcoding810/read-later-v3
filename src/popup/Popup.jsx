@@ -163,6 +163,7 @@ export function Popup() {
   const [knownTags, setKnownTags] = useState([])
   const [oldestFirst, toggleOldestFirst] = useStoredFlag('oldestFirst')
   const queryRef = useRef(query)
+  const shownQueryRef = useRef(null)
   queryRef.current = query
   const [currentPage, setCurrentPage] = useState(null)
 
@@ -181,6 +182,7 @@ export function Popup() {
     try {
       const data = await getReadLaterDatabase(query)
       setTabs(query.trim() ? data : data.toReversed())
+      shownQueryRef.current = query
       setLoadError(null)
     } catch (error) {
       console.error('failed to get data', error)
@@ -408,8 +410,11 @@ export function Popup() {
 
   const shownPage = currentPage && (tabs.find((tab) => tab.id === currentPage.id) ?? currentPage)
 
-  const filteredTabs = tagFilter ? tabs.filter((tab) => (tab.tags ?? []).includes(tagFilter)) : tabs
-  const visibleTabs = oldestFirst && !query.trim() ? byOldest(filteredTabs) : filteredTabs
+  const arrange = (list) => {
+    const filtered = tagFilter ? list.filter((tab) => (tab.tags ?? []).includes(tagFilter)) : list
+    return oldestFirst && !query.trim() ? byOldest(filtered) : filtered
+  }
+  const visibleTabs = arrange(tabs)
 
   useEffect(() => setActive(-1), [query, tagFilter])
 
@@ -422,11 +427,21 @@ export function Popup() {
       return
     }
     if (event.key !== 'Enter') return
-    const tab = visibleTabs[rowToOpen(activeIndex, visibleTabs.length, query.trim() !== '')]
-    if (!tab) return
     event.preventDefault()
-    createTab(tab.url, false, event.shiftKey)
-    if (event.altKey || event.metaKey || event.ctrlKey) removeTab(tab)
+    const { shiftKey, altKey, metaKey, ctrlKey } = event
+    const open = (tab) => {
+      if (!tab) return
+      createTab(tab.url, false, shiftKey)
+      if (altKey || metaKey || ctrlKey) removeTab(tab)
+    }
+    if (shownQueryRef.current === query) {
+      open(visibleTabs[rowToOpen(activeIndex, visibleTabs.length, query.trim() !== '')])
+      return
+    }
+    if (!query.trim()) return
+    getReadLaterDatabase(query)
+      .then((results) => open(arrange(results)[0]))
+      .catch((error) => console.error('failed to search', error))
   }
 
   const toaster = (
