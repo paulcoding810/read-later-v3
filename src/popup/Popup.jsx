@@ -490,7 +490,7 @@ export function Popup() {
 
   const list = (
     <div
-      className={`bg-surface text-fg relative flex w-full flex-col ${expanded ? 'min-h-96' : ''} ${
+      className={`bg-surface text-fg relative flex w-full flex-col ${expanded ? 'min-h-[576px]' : ''} ${
         tabView ? 'rounded-panel' : ''
       }`}
     >

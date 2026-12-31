@@ -28,7 +28,7 @@ export function Menu({ onClose, children, className = '' }) {
 
 export function MenuSection({ label, children }) {
   return (
-    <div className="border-line flex flex-col border-b py-1 last:border-b-0">
+    <div className="border-line flex flex-col border-b py-0.5 last:border-b-0">
       {label && (
         <div className="text-fg-subtle px-2 pt-1 pb-0.5 text-[10px] font-semibold tracking-wide uppercase">
           {label}
@@ -45,7 +45,7 @@ export function MenuItem({ icon, label, hint, onClick, tone = 'default' }) {
       role="menuitem"
       title={hint}
       onClick={onClick}
-      className={`rounded-control hover:bg-surface-sunken flex h-8 items-center gap-2 px-2 text-left text-[13px] transition-colors ${
+      className={`rounded-control hover:bg-surface-sunken flex h-[30px] items-center gap-2 px-2 text-left text-[13px] transition-colors ${
         tone === 'danger' ? 'text-danger' : 'text-fg'
       }`}
     >
