@@ -5,7 +5,7 @@ import CheckIcon from '../assets/check.svg?react'
 import AddIcon from '../assets/add.svg?react'
 import EditIcon from '../assets/edit.svg?react'
 import { absoluteDate, relativeDate } from '../utils/date'
-import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTags } from '../utils/tags'
+import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTags, suggestTags } from '../utils/tags'
 import { createTab, getIcon, s2IconUrl } from '../utils/tabs'
 
 export default function Tab({
@@ -19,6 +19,7 @@ export default function Tab({
   onRemove,
   onTagsChange,
   onTitleChange,
+  knownTags = [],
   onTagClick,
 }) {
   const [isCopied, setIsCopied] = useState(false)
@@ -219,6 +220,20 @@ export default function Tab({
                 }}
               />
             )}
+            {isAdding &&
+              suggestTags(knownTags, draft, tags, 4).map((tag) => (
+                <button
+                  key={tag}
+                  className="rounded-full border border-dashed border-gray-300 px-1.5 py-0.5 text-xs text-gray-500 hover:border-blue-400 hover:text-blue-600 dark:border-gray-600 dark:text-gray-400"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    commitTags([...tags, tag])
+                  }}
+                >
+                  {tag}
+                </button>
+              ))}
           </div>
         )}
       </div>

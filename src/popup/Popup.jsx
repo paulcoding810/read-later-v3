@@ -21,7 +21,7 @@ import Tab from '../components/Tab'
 import Groups from '../groups/Groups'
 import '../tailwind.css'
 import { iconCacheDB } from '../helper'
-import { normalizeTags } from '../utils/tags'
+import { completeTag, normalizeTags, suggestTags } from '../utils/tags'
 import { summariseSave } from '../utils/saveSummary'
 import { absoluteDate, relativeDate } from '../utils/date'
 import { isFirefox } from '../utils/browser'
@@ -123,6 +123,14 @@ const updateTabInDB = async (id, changes) => {
   })
 }
 
+const getTags = async () => {
+  return await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: messages.GET_TAGS }, (response) => {
+      resolve(response?.success ? response.tags : [])
+    })
+  })
+}
+
 const getGroups = async () => {
   return await new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: messages.GET_GROUPS }, (response) => {
@@ -148,6 +156,7 @@ export function Popup() {
   const [selected, setSelected] = useState(() => new Set())
   const [bulkTag, setBulkTag] = useState('')
   const [active, setActive] = useState(-1)
+  const [knownTags, setKnownTags] = useState([])
   const queryRef = useRef(query)
   queryRef.current = query
   const [currentPage, setCurrentPage] = useState(null)
@@ -357,6 +366,10 @@ export function Popup() {
   }
 
   useEffect(() => {
+    getTags().then(setKnownTags)
+  }, [tabs])
+
+  useEffect(() => {
     if (!isTabView()) return
     const refresh = () => {
       if (document.visibilityState === 'visible') getDBAndSetTabs(queryRef.current)
@@ -488,6 +501,17 @@ export function Popup() {
                 if (e.key === 'Escape') setBulkTag('')
               }}
             />
+            {bulkTag &&
+              suggestTags(knownTags, bulkTag, [], 4).map((tag) => (
+                <button
+                  key={tag}
+                  className="rounded-full border border-dashed border-gray-300 px-2 py-0.5 text-gray-500 hover:border-blue-400 hover:text-blue-600 dark:border-gray-600 dark:text-gray-400"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setBulkTag(completeTag(bulkTag, tag))}
+                >
+                  {tag}
+                </button>
+              ))}
             {bulkTag.trim() && (
               <button
                 className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-red-100 dark:bg-gray-700 dark:hover:bg-red-900/40"
@@ -603,6 +627,7 @@ export function Popup() {
               onRemove={() => removeTab(tab)}
               onTagsChange={(tags) => handleTagsChange(tab, tags)}
               onTitleChange={(title) => handleTitleChange(tab, title)}
+              knownTags={knownTags}
               onTagClick={handleTagClick}
               selected={selected.has(tab.id)}
               onToggleSelect={() => toggleSelected(tab.id)}

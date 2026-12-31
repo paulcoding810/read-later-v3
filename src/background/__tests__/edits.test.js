@@ -196,3 +196,10 @@ describe('UPDATE_TAB', () => {
     expect(rows.find((r) => r.id === 2)).toMatchObject({ title: 'B', tags: ['x'] })
   })
 })
+
+describe('GET_TAGS', () => {
+  it('lists every tag in use, most used first', async () => {
+    const response = await send({ type: 'get_tags' })
+    expect(response.tags).toEqual(['done', 'rust'])
+  })
+})

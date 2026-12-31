@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTag, normalizeTags } from '../tags'
+import {
+  MAX_TAGS,
+  MAX_TAG_LENGTH,
+  completeTag,
+  normalizeTag,
+  normalizeTags,
+  suggestTags,
+  tagCounts,
+} from '../tags'
 
 describe('normalizeTag', () => {
   it('lowercases', () => {
@@ -60,5 +68,43 @@ describe('normalizeTags', () => {
       const once = normalizeTags(value)
       expect(normalizeTags(once)).toEqual(once)
     }
+  })
+})
+
+describe('tagCounts', () => {
+  it('lists the most used tags first, then alphabetically', () => {
+    const rows = [{ tags: ['b', 'a'] }, { tags: ['b'] }, {}, { tags: ['c', 'a'] }, { tags: ['b'] }]
+    expect(tagCounts(rows)).toEqual(['b', 'a', 'c'])
+  })
+})
+
+describe('suggestTags', () => {
+  const known = ['frontend', 'finance', 'fun', 'css', 'food']
+
+  it('suggests tags that start with what you typed, most used first', () => {
+    expect(suggestTags(known, 'f')).toEqual(['frontend', 'finance', 'fun', 'food'])
+    expect(suggestTags(known, 'FIN')).toEqual(['finance'])
+  })
+
+  it('leaves out tags the row already has and an exact match', () => {
+    expect(suggestTags(known, 'f', ['fun'])).toEqual(['frontend', 'finance', 'food'])
+    expect(suggestTags(known, 'css')).toEqual([])
+  })
+
+  it('works on the last word, and after a removal dash', () => {
+    expect(suggestTags(known, 'css fr')).toEqual(['frontend'])
+    expect(suggestTags(known, '-fo')).toEqual(['food'])
+  })
+
+  it('shows the most used tags before you type, up to the limit', () => {
+    expect(suggestTags(known, '', [], 2)).toEqual(['frontend', 'finance'])
+  })
+})
+
+describe('completeTag', () => {
+  it('replaces the word being typed and keeps the rest', () => {
+    expect(completeTag('css fr', 'frontend')).toBe('css frontend ')
+    expect(completeTag('-fo', 'food')).toBe('-food ')
+    expect(completeTag('', 'css')).toBe('css ')
   })
 })

@@ -21,6 +21,7 @@ export const messages = {
   REMOVE_FROM_GROUP: 'remove_from_group',
   RENAME_GROUP: 'rename_group',
   DELETE_GROUP: 'delete_group',
+  GET_TAGS: 'get_tags',
 }
 
 export const commands = {

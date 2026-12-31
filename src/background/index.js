@@ -4,7 +4,7 @@ import { setBadge, setBadgeBackground } from '../utils/badge'
 import { BADGE_DEFAULT, BADGE_DUPLICATE, BADGE_SAVED, BADGE_SKIPPED } from '../utils/colors'
 import { isFirefox } from '../utils/browser'
 import { excludeTerms, splitQuery } from '../utils/search'
-import { normalizeTags } from '../utils/tags'
+import { normalizeTags, tagCounts } from '../utils/tags'
 import { createTab, getCurrentWindowTabsInfo, urlVariants } from '../utils/tabs'
 import devDB from './devdb'
 import { commands, messages } from './message'
@@ -618,6 +618,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           const matched = positive ? fuse.search(positive).map((result) => result.item) : rows
           sendResponse({ success: true, tabs: excludeTerms(matched, excluded) })
         })
+        .catch((err) => {
+          logError(err)
+          sendResponse({ success: false, error: err.message })
+        })
+      break
+    case messages.GET_TAGS:
+      whenReady()
+        .then(() => sendResponse({ success: true, tags: tagCounts(rows) }))
         .catch((err) => {
           logError(err)
           sendResponse({ success: false, error: err.message })
