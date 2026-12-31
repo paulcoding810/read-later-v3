@@ -125,6 +125,12 @@ function Usage() {
             highlighted entry — or the top match while you are searching. Enter takes the same
             modifiers as a click.
           </Row>
+          <Row
+            trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Edit title</span>}
+          >
+            The pencil on a row renames it. Enter saves, Escape keeps the old title, and an empty
+            title is not saved. Search finds the new title straight away.
+          </Row>
           <Row trigger={<Combo keys={['Shift', 'Click']} />}>
             Open in a new private window instead.
           </Row>

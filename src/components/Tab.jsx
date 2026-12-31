@@ -3,6 +3,7 @@ import CloseIcon from '../assets/close.svg?react'
 import CopyIcon from '../assets/copy.svg?react'
 import CheckIcon from '../assets/check.svg?react'
 import AddIcon from '../assets/add.svg?react'
+import EditIcon from '../assets/edit.svg?react'
 import { absoluteDate, relativeDate } from '../utils/date'
 import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTags } from '../utils/tags'
 import { createTab, getIcon, s2IconUrl } from '../utils/tabs'
@@ -17,6 +18,7 @@ export default function Tab({
   onToggleSelect,
   onRemove,
   onTagsChange,
+  onTitleChange,
   onTagClick,
 }) {
   const [isCopied, setIsCopied] = useState(false)
@@ -24,6 +26,7 @@ export default function Tab({
   const [failedSrc, setFailedSrc] = useState(null)
   const [isAdding, setIsAdding] = useState(false)
   const [draft, setDraft] = useState('')
+  const [renaming, setRenaming] = useState(false)
   const rowRef = useRef(null)
 
   useEffect(() => {
@@ -125,16 +128,41 @@ export default function Tab({
         <div className="h-6 w-6 shrink-0" />
       )}
       <div className="min-w-0 flex-1">
-        <button
-          title={title}
-          onClick={(e) => {
-            e.stopPropagation()
-            handleClick(e)
-          }}
-          className="block w-full overflow-hidden text-left text-sm font-medium text-ellipsis whitespace-nowrap text-gray-900 focus-visible:underline dark:text-gray-100"
-        >
-          {title}
-        </button>
+        {renaming ? (
+          <input
+            autoFocus
+            defaultValue={title}
+            aria-label="Title"
+            maxLength={500}
+            onFocus={(e) => e.target.select()}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+              if (e.key === 'Escape') {
+                e.stopPropagation()
+                e.currentTarget.value = title
+                e.currentTarget.blur()
+              }
+            }}
+            onBlur={(e) => {
+              setRenaming(false)
+              const next = e.target.value.trim()
+              if (next && next !== title) onTitleChange(next)
+            }}
+            className="block w-full rounded-sm border border-blue-400 px-1 text-sm font-medium text-gray-900 outline-hidden dark:bg-gray-900 dark:text-gray-100"
+          />
+        ) : (
+          <button
+            title={title}
+            onClick={(e) => {
+              e.stopPropagation()
+              handleClick(e)
+            }}
+            className="block w-full overflow-hidden text-left text-sm font-medium text-ellipsis whitespace-nowrap text-gray-900 focus-visible:underline dark:text-gray-100"
+          >
+            {title}
+          </button>
+        )}
         <div className="flex items-baseline gap-1.5 text-xs text-gray-500 dark:text-gray-300">
           <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
             {url}
@@ -194,7 +222,9 @@ export default function Tab({
           </div>
         )}
       </div>
-      <div className="absolute top-1 right-1 flex gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+      <div
+        className={`absolute top-1 right-1 flex gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 ${renaming ? 'hidden' : ''}`}
+      >
         {tags.length < MAX_TAGS && (
           <button
             aria-label="Add tag"
@@ -207,6 +237,16 @@ export default function Tab({
             <AddIcon className="h-4 w-4" alt="Add tag" title="Add tag" />
           </button>
         )}
+        <button
+          aria-label="Edit title"
+          className="dark:hover:bg-blue rounded-sm border border-gray-200 bg-white p-1 text-blue-400 shadow-sm transition-all hover:bg-blue-50 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-blue-300 dark:hover:border-blue-800"
+          onClick={(e) => {
+            e.stopPropagation()
+            setRenaming(true)
+          }}
+        >
+          <EditIcon className="h-4 w-4 [&_path]:fill-current" />
+        </button>
         <button
           aria-label={isCopied ? 'URL copied' : 'Copy URL'}
           className="dark:hover:bg-blue rounded-sm border border-gray-200 bg-white p-1 text-blue-400 shadow-sm transition-all hover:bg-blue-50 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-blue-300 dark:hover:border-blue-800"

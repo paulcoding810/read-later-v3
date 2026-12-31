@@ -112,11 +112,14 @@ const getReadLaterDatabase = async (query) => {
   })
 }
 
-const updateTabTagsInDB = async (id, tags) => {
+const updateTabInDB = async (id, changes) => {
   return await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: messages.UPDATE_TAB, tab: { id, tags } }, (response) => {
-      resolve(response?.success ? response.tab : null)
-    })
+    chrome.runtime.sendMessage(
+      { type: messages.UPDATE_TAB, tab: { id, ...changes } },
+      (response) => {
+        resolve(response?.success ? response.tab : null)
+      },
+    )
   })
 }
 
@@ -219,10 +222,21 @@ export function Popup() {
     const previous = tab.tags ?? []
     setTabs((current) => current.map((t) => (t.id === tab.id ? { ...t, tags } : t)))
 
-    const saved = await updateTabTagsInDB(tab.id, tags)
+    const saved = await updateTabInDB(tab.id, { tags })
     if (!saved) {
       setTabs((current) => current.map((t) => (t.id === tab.id ? { ...t, tags: previous } : t)))
       toast.error('Could not save the tags')
+    }
+  }
+
+  const handleTitleChange = async (tab, title) => {
+    const previous = tab.title
+    setTabs((current) => current.map((t) => (t.id === tab.id ? { ...t, title } : t)))
+
+    const saved = await updateTabInDB(tab.id, { title })
+    if (!saved) {
+      setTabs((current) => current.map((t) => (t.id === tab.id ? { ...t, title: previous } : t)))
+      toast.error('Could not rename it')
     }
   }
 
@@ -588,6 +602,7 @@ export function Popup() {
               active={index === activeIndex}
               onRemove={() => removeTab(tab)}
               onTagsChange={(tags) => handleTagsChange(tab, tags)}
+              onTitleChange={(title) => handleTitleChange(tab, title)}
               onTagClick={handleTagClick}
               selected={selected.has(tab.id)}
               onToggleSelect={() => toggleSelected(tab.id)}

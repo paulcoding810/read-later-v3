@@ -166,3 +166,33 @@ describe('group edits', () => {
     }
   })
 })
+
+describe('UPDATE_TAB', () => {
+  it('renames a saved tab, trimming the title, and keeps its tags', async () => {
+    const response = await send({ type: 'update_tab', tab: { id: 1, title: '  Better name ' } })
+
+    expect(response.success).toBe(true)
+    expect(rows.find((r) => r.id === 1)).toMatchObject({
+      title: 'Better name',
+      tags: ['done', 'rust'],
+    })
+  })
+
+  it('makes the new title searchable straight away', async () => {
+    await send({ type: 'update_tab', tab: { id: 3, title: 'Quarterly taxes' } })
+    const found = await send({ type: 'search_tabs', query: 'quarterly' })
+    expect(found.tabs.map((t) => t.id)).toEqual([3])
+  })
+
+  it('refuses an empty title and leaves the row alone', async () => {
+    const response = await send({ type: 'update_tab', tab: { id: 2, title: '   ' } })
+
+    expect(response.success).toBe(false)
+    expect(readLaterDB.update).not.toHaveBeenCalled()
+  })
+
+  it('still changes only the tags when no title is given', async () => {
+    await send({ type: 'update_tab', tab: { id: 2, tags: ['x'] } })
+    expect(rows.find((r) => r.id === 2)).toMatchObject({ title: 'B', tags: ['x'] })
+  })
+})

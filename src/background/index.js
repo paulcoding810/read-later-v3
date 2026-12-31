@@ -318,12 +318,22 @@ async function importData(data) {
 /**
  * Replace a saved tab's tags. Reads first because IDB update() is a whole-record put.
  */
-async function updateTabTags(id, tags) {
+const MAX_TITLE_LENGTH = 500
+
+async function updateTab(id, { tags, title }) {
   const existing = await readLaterDB.get(id)
   if (!existing) throw new Error(`No saved tab with id ${id}`)
 
-  const next = { ...existing, tags: normalizeTags(tags) }
-  if (next.tags.length === 0) delete next.tags
+  const next = { ...existing }
+  if (tags !== undefined) {
+    next.tags = normalizeTags(tags)
+    if (next.tags.length === 0) delete next.tags
+  }
+  if (title !== undefined) {
+    const trimmed = typeof title === 'string' ? title.trim() : ''
+    if (!trimmed) throw new Error('A title cannot be empty')
+    next.title = trimmed.slice(0, MAX_TITLE_LENGTH)
+  }
 
   await readLaterDB.update(next)
   indexUpdate(next)
@@ -564,7 +574,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         })
       break
     case messages.UPDATE_TAB:
-      updateTabTags(request.tab.id, request.tab.tags)
+      updateTab(request.tab.id, request.tab)
         .then((tab) => {
           sendResponse({ success: true, tab })
         })
