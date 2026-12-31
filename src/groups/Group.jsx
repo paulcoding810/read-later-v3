@@ -50,7 +50,7 @@ function GroupUrl({ url, name, onRemove }) {
       </span>
       <button
         aria-label={`Remove ${url} from ${name}`}
-        className="text-fg-subtle hover:text-danger hidden size-5 shrink-0 items-center justify-center rounded-[4px] group-hover/url:flex focus-visible:flex"
+        className="text-fg-subtle hover:text-danger focus-visible:ring-accent/50 flex size-5 shrink-0 items-center justify-center rounded-[4px] opacity-0 group-hover/url:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
         onClick={(e) => {
           e.stopPropagation()
           onRemove()

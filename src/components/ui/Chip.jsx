@@ -24,7 +24,7 @@ export function Chip({ children, onClick, onRemove, removeLabel, tone = 'neutral
         <button
           type="button"
           aria-label={removeLabel}
-          className="hover:text-danger hidden group-hover/chip:inline-flex focus-visible:inline-flex"
+          className="hover:text-danger focus-visible:text-danger inline-flex w-0 overflow-hidden opacity-0 outline-none group-hover/chip:w-3 group-hover/chip:opacity-100 focus-visible:w-3 focus-visible:opacity-100"
           onClick={(e) => {
             e.stopPropagation()
             onRemove()
