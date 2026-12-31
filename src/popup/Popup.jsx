@@ -15,6 +15,7 @@ import LoadingIcon from '../assets/loading.svg?react'
 import GroupsIcon from '../assets/workspaces.svg?react'
 import DarkMode from '../assets/dark_mode.svg?react'
 import LightMode from '../assets/light_mode.svg?react'
+import ArrowIcon from '../assets/arrow_back.svg?react'
 import { messages } from '../background/message'
 import SearchBar from '../components/SearchBar'
 import Tab from '../components/Tab'
@@ -28,6 +29,8 @@ import { isFirefox } from '../utils/browser'
 import { save2Json } from '../utils/file'
 import { createTab, getCurrentWindowTabs, resetIconCache } from '../utils/tabs'
 import { useDarkMode } from '../hooks/useDarkMode'
+import { useStoredFlag } from '../hooks/useStoredFlag'
+import { byOldest } from '../utils/order'
 import { moveActive, rowToOpen } from '../utils/listKeys'
 import { linksAsMarkdown } from '../utils/links'
 
@@ -158,6 +161,7 @@ export function Popup() {
   const [bulkTag, setBulkTag] = useState('')
   const [active, setActive] = useState(-1)
   const [knownTags, setKnownTags] = useState([])
+  const [oldestFirst, toggleOldestFirst] = useStoredFlag('oldestFirst')
   const queryRef = useRef(query)
   queryRef.current = query
   const [currentPage, setCurrentPage] = useState(null)
@@ -404,7 +408,8 @@ export function Popup() {
 
   const shownPage = currentPage && (tabs.find((tab) => tab.id === currentPage.id) ?? currentPage)
 
-  const visibleTabs = tagFilter ? tabs.filter((tab) => (tab.tags ?? []).includes(tagFilter)) : tabs
+  const filteredTabs = tagFilter ? tabs.filter((tab) => (tab.tags ?? []).includes(tagFilter)) : tabs
+  const visibleTabs = oldestFirst && !query.trim() ? byOldest(filteredTabs) : filteredTabs
 
   useEffect(() => setActive(-1), [query, tagFilter])
 
@@ -818,6 +823,18 @@ export function Popup() {
                   }
                   label={darkMode ? 'Light Mode' : 'Dark Mode'}
                   onClick={toggleDarkMode}
+                />
+
+                <MenuItem
+                  icon={
+                    <ArrowIcon
+                      aria-hidden="true"
+                      className={`${menuIcon} ${oldestFirst ? 'rotate-90' : '-rotate-90'}`}
+                    />
+                  }
+                  label={oldestFirst ? 'Newest First' : 'Oldest First'}
+                  hint="Switches which end of your list comes first when you are not searching"
+                  onClick={toggleOldestFirst}
                 />
               </>
             )}

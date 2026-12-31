@@ -338,6 +338,16 @@ function Usage() {
           </Row>
           <Row
             trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                Oldest First / Newest First
+              </span>
+            }
+          >
+            Switches which end of the list comes first, by the date you saved each page. The choice
+            is remembered. While you search, the best matches still come first.
+          </Row>
+          <Row
+            trigger={
               <span className="text-sm text-gray-700 dark:text-gray-300">Open List in a Tab</span>
             }
           >
