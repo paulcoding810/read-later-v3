@@ -29,6 +29,8 @@ body {
   max-height: 600px;
   overflow-y: auto;
   scrollbar-gutter: stable;
+  scroll-padding-top: var(--sticky-top, 0px);
+  scroll-padding-bottom: var(--sticky-bottom, 0px);
 }
 
 .tab-view body {
@@ -38,4 +40,9 @@ body {
 .tab-view #app {
   max-height: none;
   overflow-y: visible;
+}
+
+.tab-view {
+  scroll-padding-top: calc(3.5rem + var(--sticky-top, 0px));
+  scroll-padding-bottom: var(--sticky-bottom, 0px);
 }

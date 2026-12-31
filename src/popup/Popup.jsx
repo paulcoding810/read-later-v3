@@ -147,6 +147,8 @@ export function Popup() {
   const [active, setActive] = useState(-1)
   const [knownTags, setKnownTags] = useState([])
   const [scrolled, setScrolled] = useState(false)
+  const headerRef = useRef(null)
+  const barRef = useRef(null)
   const [oldestFirst, toggleOldestFirst] = useStoredFlag('oldestFirst')
   const queryRef = useRef(query)
   const shownQueryRef = useRef(null)
@@ -382,6 +384,19 @@ export function Popup() {
     return () => scroller.removeEventListener('scroll', onScroll)
   }, [])
 
+  useEffect(() => {
+    const root = document.documentElement
+    const measure = () => {
+      root.style.setProperty('--sticky-top', `${headerRef.current?.offsetHeight ?? 0}px`)
+      root.style.setProperty('--sticky-bottom', `${barRef.current?.offsetHeight ?? 0}px`)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    if (headerRef.current) observer.observe(headerRef.current)
+    if (barRef.current) observer.observe(barRef.current)
+    return () => observer.disconnect()
+  }, [selected.size > 0, showsGroups])
+
   const closeMenu = useCallback(() => {
     setExpanded(false)
     setPicker(null)
@@ -480,6 +495,7 @@ export function Popup() {
       }`}
     >
       <div
+        ref={headerRef}
         className={`bg-surface sticky ${tabView ? 'top-14' : 'top-0'} z-10 flex flex-col gap-2 p-2 transition-shadow ${tabView ? 'rounded-t-panel' : ''} ${
           scrolled ? 'shadow-[0_1px_0_var(--line)]' : ''
         }`}
@@ -592,6 +608,7 @@ export function Popup() {
 
       {selected.size > 0 && (
         <div
+          ref={barRef}
           className={`border-line bg-surface-raised sticky bottom-0 z-10 flex flex-col gap-2 border-t p-2 shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.3)] ${
             tabView ? 'rounded-b-panel' : ''
           }`}
