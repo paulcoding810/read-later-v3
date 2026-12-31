@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import ArrowIcon from '../assets/arrow_back.svg?react'
 import CloseIcon from '../assets/close.svg?react'
 import DeleteIcon from '../assets/delete.svg?react'
 import EditIcon from '../assets/edit.svg?react'
+import OpenInNewIcon from '../assets/open_in_new.svg?react'
 import { messages } from '../background/message'
+import { displayUrl } from '../utils/displayUrl'
+import { getIcon } from '../utils/tabs'
 
 function openUrls(urls) {
   chrome.runtime.sendMessage({ type: messages.OPEN_GROUP_URLS, urls })
@@ -16,10 +20,50 @@ function send(message) {
   })
 }
 
-const iconButton =
-  'rounded-sm p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200'
+const actionClass =
+  'flex size-6 items-center justify-center rounded-control text-fg-subtle transition-colors hover:bg-surface-raised hover:text-fg'
 
-export default function Group({ name, urls, onChanged }) {
+function GroupUrl({ url, name, onRemove }) {
+  const [icon, setIcon] = useState('')
+  const valid = url.startsWith('http')
+
+  useEffect(() => {
+    let alive = true
+    if (valid) getIcon(url).then((src) => alive && setIcon(src))
+    return () => {
+      alive = false
+    }
+  }, [url, valid])
+
+  return (
+    <li className="group/url rounded-control hover:bg-surface-sunken flex h-7 items-center gap-2 pr-1 pl-2">
+      {icon ? (
+        <img src={icon} alt="" className="size-3.5 shrink-0 rounded-[3px]" />
+      ) : (
+        <span className="bg-surface-sunken size-3.5 shrink-0 rounded-[3px]" />
+      )}
+      <span
+        className={`min-w-0 flex-1 truncate text-xs ${valid ? 'text-fg-muted' : 'text-danger'}`}
+        title={url}
+      >
+        {valid ? displayUrl(url, { withPath: true }) : url}
+      </span>
+      <button
+        aria-label={`Remove ${url} from ${name}`}
+        className="text-fg-subtle hover:text-danger hidden size-5 shrink-0 items-center justify-center rounded-[4px] group-hover/url:flex focus-visible:flex"
+        onClick={(e) => {
+          e.stopPropagation()
+          onRemove()
+        }}
+      >
+        <CloseIcon className="size-3" />
+      </button>
+    </li>
+  )
+}
+
+export default function Group({ name, urls, onChanged, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen)
   const [renaming, setRenaming] = useState(false)
   const [draft, setDraft] = useState(name)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -45,17 +89,34 @@ export default function Group({ name, urls, onChanged }) {
   }
 
   return (
-    <div
-      className="cursor-pointer rounded-lg border bg-white p-3 transition-shadow hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
-      onClick={() => !renaming && openUrls(urls)}
-    >
-      <div className="mb-2 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+    <div className="group border-line border-b last:border-b-0">
+      <div
+        className="hover:bg-surface-sunken flex h-10 cursor-pointer items-center gap-1.5 px-2"
+        onClick={() => !renaming && setOpen(!open)}
+      >
+        <button
+          aria-label={open ? `Hide the tabs in ${name}` : `Show the tabs in ${name}`}
+          aria-expanded={open}
+          className={actionClass}
+          onClick={(e) => {
+            e.stopPropagation()
+            setOpen(!open)
+          }}
+        >
+          <ArrowIcon
+            className={`size-3.5 transition-transform [&_path]:fill-current ${
+              open ? '-rotate-90' : 'rotate-180'
+            }`}
+          />
+        </button>
+
         {renaming ? (
           <input
             autoFocus
             value={draft}
             aria-label="Group name"
-            className="min-w-0 flex-1 rounded-sm border border-gray-300 px-1.5 py-0.5 text-sm outline-hidden dark:border-gray-600 dark:bg-gray-900"
+            className="rounded-control border-accent bg-surface text-fg h-7 min-w-0 flex-1 border px-1.5 text-[13px] outline-none"
+            onClick={(e) => e.stopPropagation()}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') submitRename()
@@ -69,78 +130,84 @@ export default function Group({ name, urls, onChanged }) {
         ) : (
           <button
             aria-label={`Open all ${urls.length} tabs in ${name}`}
-            className="min-w-0 truncate text-left text-blue-600 focus-visible:underline dark:text-blue-300"
-            onClick={() => openUrls(urls)}
+            title={`Open all ${urls.length} tabs`}
+            className="text-fg hover:text-accent min-w-0 truncate text-left text-[13px] font-medium focus-visible:underline focus-visible:outline-none"
+            onClick={(e) => {
+              e.stopPropagation()
+              openUrls(urls)
+            }}
             // A held key auto-repeats keydown, and each one would reopen the whole group.
             onKeyDown={(e) => e.repeat && e.preventDefault()}
           >
             {name}
           </button>
         )}
-        <span className="rounded-full bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-400">
+        <span className="bg-surface-sunken text-fg-subtle shrink-0 rounded-full px-1.5 text-[11px] leading-4">
           {urls.length}
         </span>
+
         <div className="flex-1" />
-        {!renaming && (
+
+        <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+          {!renaming && !confirmingDelete && (
+            <div className="hidden items-center gap-0.5 group-focus-within:flex group-hover:flex">
+              <button
+                aria-label={`Rename ${name}`}
+                title="Rename"
+                className={actionClass}
+                onClick={() => {
+                  setDraft(name)
+                  setRenaming(true)
+                }}
+              >
+                <EditIcon className="size-3.5 [&_path]:fill-current" />
+              </button>
+              <button
+                aria-label={`Delete ${name}`}
+                title="Delete group"
+                className={`${actionClass} hover:!text-danger`}
+                onClick={() => setConfirmingDelete(true)}
+              >
+                <DeleteIcon className="size-3.5 [&_path]:fill-current" />
+              </button>
+            </div>
+          )}
+          {confirmingDelete && (
+            <button
+              autoFocus
+              className="rounded-control bg-danger h-6 px-2 text-xs font-medium text-white"
+              onBlur={() => setConfirmingDelete(false)}
+              onClick={() => run({ type: messages.DELETE_GROUP, name })}
+            >
+              Delete group?
+            </button>
+          )}
           <button
-            aria-label={`Rename ${name}`}
-            className={iconButton}
-            onClick={() => {
-              setDraft(name)
-              setRenaming(true)
-            }}
+            title={`Open all ${urls.length} tabs`}
+            aria-hidden="true"
+            tabIndex={-1}
+            className={actionClass}
+            onClick={() => openUrls(urls)}
           >
-            <EditIcon className="size-4 [&_path]:fill-current" />
+            <OpenInNewIcon className="size-3.5 [&_path]:fill-current" />
           </button>
-        )}
-        {confirmingDelete ? (
-          <button
-            autoFocus
-            className="rounded-sm bg-red-500 px-1.5 py-0.5 text-xs text-white hover:bg-red-600"
-            onBlur={() => setConfirmingDelete(false)}
-            onClick={() => run({ type: messages.DELETE_GROUP, name })}
-          >
-            Delete group?
-          </button>
-        ) : (
-          <button
-            aria-label={`Delete ${name}`}
-            className={`${iconButton} hover:text-red-500`}
-            onClick={() => setConfirmingDelete(true)}
-          >
-            <DeleteIcon className="size-4 [&_path]:fill-current" />
-          </button>
-        )}
+        </div>
       </div>
 
-      {error && (
-        <p className="mb-1 text-xs text-red-500" onClick={(e) => e.stopPropagation()}>
-          {error}
-        </p>
-      )}
+      {error && <p className="text-danger px-3 pb-2 text-xs">{error}</p>}
 
-      <ul className="space-y-0.5">
-        {urls.map((url) => (
-          <li
-            key={url}
-            className="group/url flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400"
-          >
-            <span className="min-w-0 flex-1 truncate" title={url}>
-              {url.startsWith('http') ? url : <span className="text-red-400">{url}</span>}
-            </span>
-            <button
-              aria-label={`Remove ${url} from ${name}`}
-              className="shrink-0 rounded-sm opacity-0 group-hover/url:opacity-100 hover:text-red-500 focus-visible:opacity-100"
-              onClick={(e) => {
-                e.stopPropagation()
-                run({ type: messages.REMOVE_FROM_GROUP, name, url })
-              }}
-            >
-              <CloseIcon className="size-3" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {open && (
+        <ul className="pb-2 pl-8">
+          {urls.map((url) => (
+            <GroupUrl
+              key={url}
+              url={url}
+              name={name}
+              onRemove={() => run({ type: messages.REMOVE_FROM_GROUP, name, url })}
+            />
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

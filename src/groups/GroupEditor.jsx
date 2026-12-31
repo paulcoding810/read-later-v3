@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { messages } from '../background/message'
+import { Button } from '../components/ui/Button'
 
 export default function GroupEditor({ groups, setGroups, goBack }) {
   const [json, setJson] = useState(JSON.stringify(groups, null, 2))
@@ -24,23 +25,26 @@ export default function GroupEditor({ groups, setGroups, goBack }) {
   }
 
   return (
-    <div className="h-full w-full py-2">
-      {error && <p className="mb-1 text-red-500">{error}</p>}
+    <div className="flex w-full flex-col gap-2 p-2">
+      <p className="text-fg-subtle text-xs">
+        Every group as JSON. Saving replaces all groups with what is here.
+      </p>
+      {error && (
+        <p className="rounded-control bg-danger-soft text-danger px-2 py-1.5 text-xs">{error}</p>
+      )}
       <textarea
         value={json}
+        spellCheck={false}
         onChange={(e) => setJson(e.target.value)}
-        className="h-[400px] w-full resize-none rounded-sm border p-2 font-mono text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+        className="rounded-control border-line-strong bg-surface-sunken text-fg focus:border-accent h-[400px] w-full resize-none border p-2 font-mono text-xs outline-none"
       />
-      <div className="mt-2 flex flex-row justify-between">
-        <button onClick={goBack} className="rounded-sm bg-red-500 p-2 text-white hover:bg-red-600">
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={goBack}>
           Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          className="rounded-sm bg-blue-500 p-2 text-white hover:bg-blue-600"
-        >
+        </Button>
+        <Button variant="primary" onClick={handleSave}>
           Save
-        </button>
+        </Button>
       </div>
     </div>
   )
