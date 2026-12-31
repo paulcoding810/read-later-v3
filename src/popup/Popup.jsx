@@ -681,8 +681,8 @@ export function Popup() {
 
                 <MenuItem
                   icon={<UploadIcon aria-hidden="true" className={menuIcon} />}
-                  label="Restore Backup…"
-                  hint="Opens a page where you can pick a backup file to merge back in"
+                  label="Restore or Import…"
+                  hint="Merge in a Read Later backup, a Pocket export or a bookmarks file"
                   onClick={() => {
                     openBackupPage()
                     setExpanded(false)

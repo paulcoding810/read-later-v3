@@ -323,13 +323,14 @@ function Usage() {
           </Row>
           <Row
             trigger={
-              <span className="text-sm text-gray-700 dark:text-gray-300">Restore Backup…</span>
+              <span className="text-sm text-gray-700 dark:text-gray-300">Restore or Import…</span>
             }
           >
-            Opens a page for reading one of those files back. Entries are merged, never replaced: a
-            tab whose URL you already have, or a group whose name is taken, is left alone. The
-            summary counts those separately from entries it could not read, and turns red if
-            anything was not imported.
+            Opens a page for reading one of those files back. It also imports a Pocket export (CSV
+            or HTML, with its tags and dates) and a bookmarks file exported from any browser.
+            Entries are merged, never replaced: a tab whose URL you already have, or a group whose
+            name is taken, is left alone. The summary counts those separately from entries it could
+            not read, and turns red if anything was not imported.
           </Row>
           <Row
             trigger={

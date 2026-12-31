@@ -7,6 +7,7 @@ import { messages } from '../background/message'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { save2Json } from '../utils/file'
 import { summariseImport } from '../utils/importSummary'
+import { parseImportFile } from '../utils/importFormats'
 
 function sendImport(data) {
   return new Promise((resolve) => {
@@ -38,15 +39,17 @@ function Backup() {
     setBusy(true)
     setStatus(null)
     try {
-      const data = JSON.parse(await file.text())
+      const { data, ignored = 0 } = parseImportFile(file.name, await file.text())
       const response = await sendImport(data)
       if (response?.success) {
-        setStatus(summariseImport(response.result))
+        setStatus(
+          summariseImport({ ...response.result, rejected: response.result.rejected + ignored }),
+        )
       } else {
         setStatus({ ok: false, message: response?.error ?? 'Import failed' })
       }
-    } catch {
-      setStatus({ ok: false, message: `${file.name} is not valid JSON` })
+    } catch (error) {
+      setStatus({ ok: false, message: error.message })
     } finally {
       setBusy(false)
     }
@@ -61,16 +64,17 @@ function Backup() {
         </header>
 
         <section className="mb-6 rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
-          <h2 className="mb-1 text-lg font-semibold">Restore from a backup</h2>
+          <h2 className="mb-1 text-lg font-semibold">Restore or import</h2>
           <p className="mb-4 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-            Pick a JSON file exported from Read Later. Entries are merged into what you already have
-            — a tab whose URL is saved, or a group whose name is taken, is left untouched.
+            Pick a JSON backup from Read Later, a Pocket export (CSV or HTML) or a bookmarks file
+            exported from your browser. Entries are merged into what you already have — a tab whose
+            URL is saved, or a group whose name is taken, is left untouched.
           </p>
 
           <input
             ref={inputRef}
             type="file"
-            accept="application/json,.json"
+            accept="application/json,.json,text/csv,.csv,text/html,.html,.htm"
             className="hidden"
             onChange={handleFile}
           />
@@ -80,7 +84,7 @@ function Backup() {
             className="flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-sm text-white transition-colors hover:bg-blue-600 disabled:opacity-60"
           >
             <UploadIcon aria-hidden="true" className="size-4 [&_path]:fill-current" />
-            {busy ? 'Importing…' : 'Choose backup file'}
+            {busy ? 'Importing…' : 'Choose file'}
           </button>
 
           {status && (
