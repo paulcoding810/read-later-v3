@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import CloseIcon from '../assets/close.svg?react'
 import SearchIcon from '../assets/search.svg?react'
 
-export default function SearchBar({ query, setQuery }) {
+export default function SearchBar({ query, setQuery, onKeyDown }) {
   const [focused, setFocused] = useState(false)
   const inputRef = useRef(null)
 
@@ -53,6 +53,7 @@ export default function SearchBar({ query, setQuery }) {
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={onKeyDown}
       />
       <button
         onClick={() => setQuery('')}

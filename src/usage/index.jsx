@@ -120,6 +120,11 @@ function Usage() {
           <Row trigger={<Combo keys={['Click']} />}>
             Open in a background tab, right after the current one. The entry stays in the list.
           </Row>
+          <Row trigger={<Combo keys={['↑', '↓', 'Enter']} />}>
+            From the search box, the arrow keys move through the list and Enter opens the
+            highlighted entry — or the top match while you are searching. Enter takes the same
+            modifiers as a click.
+          </Row>
           <Row trigger={<Combo keys={['Shift', 'Click']} />}>
             Open in a new private window instead.
           </Row>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import CloseIcon from '../assets/close.svg?react'
 import CopyIcon from '../assets/copy.svg?react'
 import CheckIcon from '../assets/check.svg?react'
@@ -13,6 +13,7 @@ export default function Tab({
   date,
   tags = [],
   selected = false,
+  active = false,
   onToggleSelect,
   onRemove,
   onTagsChange,
@@ -23,6 +24,11 @@ export default function Tab({
   const [failedSrc, setFailedSrc] = useState(null)
   const [isAdding, setIsAdding] = useState(false)
   const [draft, setDraft] = useState('')
+  const rowRef = useRef(null)
+
+  useEffect(() => {
+    if (active) rowRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [active])
 
   useEffect(() => {
     setFailedSrc(null)
@@ -88,7 +94,9 @@ export default function Tab({
         selected
           ? 'border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30'
           : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
-      }`}
+      } ${active ? 'ring-2 ring-blue-400 dark:ring-blue-500' : ''}`}
+      ref={rowRef}
+      aria-current={active || undefined}
       onClick={handleClick}
     >
       <button

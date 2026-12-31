@@ -28,6 +28,7 @@ import { isFirefox } from '../utils/browser'
 import { save2Json } from '../utils/file'
 import { createTab, getCurrentWindowTabs, resetIconCache } from '../utils/tabs'
 import { useDarkMode } from '../hooks/useDarkMode'
+import { moveActive, rowToOpen } from '../utils/listKeys'
 
 const SEARCH_DEBOUNCE_MS = 150
 
@@ -136,6 +137,7 @@ export function Popup() {
   const [pickerError, setPickerError] = useState(null)
   const [selected, setSelected] = useState(() => new Set())
   const [bulkTag, setBulkTag] = useState('')
+  const [active, setActive] = useState(-1)
   const queryRef = useRef(query)
   queryRef.current = query
   const [currentPage, setCurrentPage] = useState(null)
@@ -350,6 +352,24 @@ export function Popup() {
 
   const visibleTabs = tagFilter ? tabs.filter((tab) => (tab.tags ?? []).includes(tagFilter)) : tabs
 
+  useEffect(() => setActive(-1), [query, tagFilter])
+
+  const activeIndex = Math.min(active, visibleTabs.length - 1)
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActive(moveActive(activeIndex, event.key, visibleTabs.length))
+      return
+    }
+    if (event.key !== 'Enter') return
+    const tab = visibleTabs[rowToOpen(activeIndex, visibleTabs.length, query.trim() !== '')]
+    if (!tab) return
+    event.preventDefault()
+    createTab(tab.url, false, event.shiftKey)
+    if (event.altKey || event.metaKey || event.ctrlKey) removeTab(tab)
+  }
+
   const toaster = (
     <Toaster
       theme={darkMode ? 'dark' : 'light'}
@@ -375,7 +395,7 @@ export function Popup() {
     >
       <div className="sticky top-0 z-10 flex flex-col gap-1.5 bg-white pb-2 dark:bg-gray-900">
         <div className="flex flex-row items-center gap-1.5">
-          <SearchBar {...{ query, setQuery }} />
+          <SearchBar {...{ query, setQuery }} onKeyDown={handleSearchKeyDown} />
           <button
             title="More"
             onClick={() => setExpanded(!expanded)}
@@ -545,10 +565,11 @@ export function Popup() {
               </div>
             </div>
           )}
-          {visibleTabs.map((tab) => (
+          {visibleTabs.map((tab, index) => (
             <Tab
               key={tab.id}
               {...tab}
+              active={index === activeIndex}
               onRemove={() => removeTab(tab)}
               onTagsChange={(tags) => handleTagsChange(tab, tags)}
               onTagClick={handleTagClick}
