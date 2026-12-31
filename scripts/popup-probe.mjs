@@ -13,6 +13,7 @@ const { values: args } = parseArgs({
     ext: { type: 'string' },
     out: { type: 'string', default: 'qa/popup' },
     name: { type: 'string' },
+    headed: { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
 })
@@ -27,6 +28,7 @@ if (args.help) {
   --ext DIR     unpacked extension (default build/chrome or build/firefox)
   --out DIR     where the screenshot goes (default qa/popup)
   --name NAME   screenshot file name (default the browser name)
+  --headed      show the Chrome window instead of running headless (Firefox always shows it)
 
 Chrome comes from CHROME_PATH, or the newest Playwright download in ~/Library/Caches/ms-playwright
 or ~/.cache/ms-playwright. Branded Chrome ignores --load-extension, so it cannot be used.
@@ -144,6 +146,7 @@ async function chromeDriver(ext) {
       '--no-default-browser-check',
       `--disable-extensions-except=${ext}`,
       `--load-extension=${ext}`,
+      ...(args.headed ? [] : ['--headless=new']),
       'about:blank',
     ],
     {},
@@ -201,7 +204,7 @@ async function chromeDriver(ext) {
       async openPopup() {
         let opened
         for (let attempt = 0; attempt < 3 && opened !== 'ok'; attempt++) {
-          if (platform() === 'darwin') {
+          if (args.headed && platform() === 'darwin') {
             spawn('osascript', [
               '-e',
               `tell application "System Events" to set frontmost of (first process whose unix id is ${child.pid}) to true`,

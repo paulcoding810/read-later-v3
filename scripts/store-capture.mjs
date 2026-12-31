@@ -3,8 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { homedir, platform, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-const ext = resolve(process.argv[2] ?? 'build/chrome')
-const out = resolve(process.argv[3] ?? 'qa/store/raw')
+const headed = process.argv.includes('--headed')
+const [extArg, outArg] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))
+const ext = resolve(extArg ?? 'build/chrome')
+const out = resolve(outArg ?? 'qa/store/raw')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function findChrome() {
@@ -99,6 +101,7 @@ const child = spawn(
     `--disable-extensions-except=${ext}`,
     `--load-extension=${ext}`,
     '--window-size=1400,1000',
+    ...(headed ? [] : ['--headless=new', '--force-device-scale-factor=2']),
     'about:blank',
   ],
   { stdio: ['ignore', 'pipe', 'pipe'] },
@@ -156,8 +159,12 @@ const evaluate = async (session, expression) => {
     throw new Error(r.exceptionDetails.exception?.description ?? 'eval failed')
   return r.result.value
 }
-const shot = async (session, name) => {
-  const { data } = await send('Page.captureScreenshot', { format: 'png' }, session)
+const shot = async (session, name, clip) => {
+  const { data } = await send(
+    'Page.captureScreenshot',
+    { format: 'png', ...(clip && { clip }) },
+    session,
+  )
   writeFileSync(join(out, `${name}.png`), Buffer.from(data, 'base64'))
   console.log(`saved ${name}.png`)
 }
@@ -183,11 +190,27 @@ try {
   const setDark = (dark) => evaluate(page, `chrome.storage.local.set({ darkMode: ${dark} })`)
 
   const openPopup = async () => {
+    if (!headed) {
+      const { targetId } = await send('Target.createTarget', {
+        url: `chrome-extension://${host}/popup.html`,
+      })
+      const s = await attach(targetId)
+      await send(
+        'Emulation.setDeviceMetricsOverride',
+        { width: 320, height: 600, deviceScaleFactor: 2, mobile: false },
+        s,
+      )
+      await send('Page.reload', {}, s)
+      await sleep(2500)
+      return { session: s, targetId }
+    }
     for (let attempt = 0; attempt < 3; attempt++) {
-      spawn('osascript', [
-        '-e',
-        `tell application "System Events" to set frontmost of (first process whose unix id is ${child.pid}) to true`,
-      ])
+      if (platform() === 'darwin') {
+        spawn('osascript', [
+          '-e',
+          `tell application "System Events" to set frontmost of (first process whose unix id is ${child.pid}) to true`,
+        ])
+      }
       await sleep(1000)
       const r = await evaluate(
         workerSession,
@@ -204,6 +227,15 @@ try {
     await send('Target.closeTarget', { targetId }).catch(() => {})
     await sleep(500)
   }
+  const popupShot = async (session, name) => {
+    const height = headed
+      ? undefined
+      : await evaluate(
+          session,
+          `Math.ceil(document.querySelector('#app').getBoundingClientRect().height)`,
+        )
+    await shot(session, name, height && { x: 0, y: 0, width: 320, height, scale: 1 })
+  }
   const search = (session, query) =>
     evaluate(
       session,
@@ -212,15 +244,15 @@ try {
 
   await setDark(false)
   let p = await openPopup()
-  await shot(p.session, 'popup-light')
+  await popupShot(p.session, 'popup-light')
   await search(p.session, 'wikipedia')
   await sleep(1200)
-  await shot(p.session, 'popup-search')
+  await popupShot(p.session, 'popup-search')
   await closePopup(p)
 
   await setDark(true)
   p = await openPopup()
-  await shot(p.session, 'popup-dark')
+  await popupShot(p.session, 'popup-dark')
   await closePopup(p)
   await setDark(false)
 
