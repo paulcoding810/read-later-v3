@@ -475,10 +475,12 @@ export function Popup() {
 
   const list = (
     <div
-      className={`bg-surface text-fg relative flex w-full flex-col ${expanded ? 'min-h-96' : ''}`}
+      className={`bg-surface text-fg relative flex w-full flex-col ${expanded ? 'min-h-96' : ''} ${
+        tabView ? 'rounded-panel' : ''
+      }`}
     >
       <div
-        className={`bg-surface sticky ${tabView ? 'top-14' : 'top-0'} z-10 flex flex-col gap-2 p-2 transition-shadow ${
+        className={`bg-surface sticky ${tabView ? 'top-14' : 'top-0'} z-10 flex flex-col gap-2 p-2 transition-shadow ${tabView ? 'rounded-t-panel' : ''} ${
           scrolled ? 'shadow-[0_1px_0_var(--line)]' : ''
         }`}
       >
@@ -589,7 +591,11 @@ export function Popup() {
       )}
 
       {selected.size > 0 && (
-        <div className="border-line bg-surface-raised sticky bottom-0 z-10 flex flex-col gap-2 border-t p-2 shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.3)]">
+        <div
+          className={`border-line bg-surface-raised sticky bottom-0 z-10 flex flex-col gap-2 border-t p-2 shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.3)] ${
+            tabView ? 'rounded-b-panel' : ''
+          }`}
+        >
           <div className="flex items-center gap-2 text-xs">
             <span className="text-fg font-medium">{selected.size} selected</span>
             {visibleTabs.length > selected.size && (
@@ -850,7 +856,7 @@ export function Popup() {
         </span>
       }
     >
-      <div className="border-line rounded-panel overflow-clip border">{list}</div>
+      <div className="border-line rounded-panel border">{list}</div>
     </PageShell>
   )
 }
