@@ -19,7 +19,8 @@ import ArrowIcon from '../assets/arrow_back.svg?react'
 import { messages } from '../background/message'
 import SearchBar from '../components/SearchBar'
 import Tab from '../components/Tab'
-import { IconButton, iconClass } from '../components/ui/Button'
+import { Button, IconButton, iconClass } from '../components/ui/Button'
+import { SuggestionChip } from '../components/ui/Chip'
 import { Menu, MenuItem, MenuSection } from '../components/ui/Menu'
 import Groups from '../groups/Groups'
 import '../tailwind.css'
@@ -447,7 +448,8 @@ export function Popup() {
     <Toaster
       theme={darkMode ? 'dark' : 'light'}
       position="bottom-center"
-      mobileOffset={8}
+      mobileOffset={selected.size > 0 ? { bottom: 124 } : 8}
+      offset={selected.size > 0 ? { bottom: 140 } : 24}
       visibleToasts={1}
     />
   )
@@ -495,77 +497,6 @@ export function Popup() {
               onClick={() => removeTab(shownPage)}
             >
               Remove
-            </button>
-          </div>
-        )}
-        {selected.size > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-gray-500 dark:text-gray-400">{selected.size} selected</span>
-
-            <input
-              value={bulkTag}
-              placeholder="tag these…"
-              title="Enter adds the tags. Start with - to remove them instead."
-              className="w-24 rounded-full border border-gray-300 px-2 py-0.5 text-xs outline-hidden dark:border-gray-600 dark:bg-gray-800"
-              onChange={(e) => setBulkTag(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') submitBulkTag()
-                if (e.key === 'Escape') setBulkTag('')
-              }}
-            />
-            {bulkTag &&
-              suggestTags(knownTags, bulkTag, [], 4).map((tag) => (
-                <button
-                  key={tag}
-                  className="rounded-full border border-dashed border-gray-300 px-2 py-0.5 text-gray-500 hover:border-blue-400 hover:text-blue-600 dark:border-gray-600 dark:text-gray-400"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => setBulkTag(completeTag(bulkTag, tag))}
-                >
-                  {tag}
-                </button>
-              ))}
-            {bulkTag.trim() && (
-              <button
-                className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-red-100 dark:bg-gray-700 dark:hover:bg-red-900/40"
-                onClick={() => untagSelected(bulkTag.replace(/(^|\s)[-!]+/g, '$1'))}
-              >
-                Untag
-              </button>
-            )}
-
-            <button
-              className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-blue-100 dark:bg-gray-700 dark:hover:bg-blue-900/50"
-              title="Copies a Markdown list of links that pastes as text anywhere"
-              onClick={copySelected}
-            >
-              Copy links
-            </button>
-            <button
-              className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-blue-100 dark:bg-gray-700 dark:hover:bg-blue-900/50"
-              onClick={groupSelected}
-            >
-              Add to group
-            </button>
-            <button
-              className="rounded-full bg-gray-100 px-2 py-0.5 text-red-600 hover:bg-red-100 dark:bg-gray-700 dark:text-red-300 dark:hover:bg-red-900/40"
-              onClick={removeSelected}
-            >
-              Delete
-            </button>
-
-            {visibleTabs.length > selected.size && (
-              <button
-                className="text-blue-500 hover:underline dark:text-blue-300"
-                onClick={() => setSelected(new Set(visibleTabs.map((tab) => tab.id)))}
-              >
-                Select all {visibleTabs.length}
-              </button>
-            )}
-            <button
-              className="text-gray-500 hover:underline dark:text-gray-400"
-              onClick={() => setSelected(new Set())}
-            >
-              Clear
             </button>
           </div>
         )}
@@ -657,6 +588,79 @@ export function Popup() {
               onToggleSelect={() => toggleSelected(tab.id)}
             />
           ))}
+        </div>
+      )}
+
+      {selected.size > 0 && (
+        <div className="border-line bg-surface-raised sticky bottom-0 z-10 flex flex-col gap-2 border-t p-2 shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.3)]">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-fg font-medium">{selected.size} selected</span>
+            {visibleTabs.length > selected.size && (
+              <button
+                className="text-accent hover:underline"
+                onClick={() => setSelected(new Set(visibleTabs.map((tab) => tab.id)))}
+              >
+                Select all {visibleTabs.length}
+              </button>
+            )}
+            <button
+              className="text-fg-subtle hover:text-fg ml-auto"
+              onClick={() => setSelected(new Set())}
+            >
+              Clear
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            <input
+              value={bulkTag}
+              placeholder="Tag these… (start with - to untag)"
+              title="Enter adds the tags. Start with - to remove them instead."
+              className="rounded-control border-line-strong bg-surface text-fg placeholder:text-fg-subtle focus:border-accent h-7 min-w-0 flex-1 border px-2 text-xs outline-none"
+              onChange={(e) => setBulkTag(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submitBulkTag()
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  setBulkTag('')
+                }
+              }}
+            />
+            {bulkTag.trim() && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => untagSelected(bulkTag.replace(/(^|\s)[-!]+/g, '$1'))}
+              >
+                Untag
+              </Button>
+            )}
+            {bulkTag && suggestTags(knownTags, bulkTag, [], 4).length > 0 && (
+              <div className="flex w-full flex-wrap gap-1">
+                {suggestTags(knownTags, bulkTag, [], 4).map((tag) => (
+                  <SuggestionChip key={tag} onPick={() => setBulkTag(completeTag(bulkTag, tag))}>
+                    {tag}
+                  </SuggestionChip>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              title="Copies a Markdown list of links that pastes as text anywhere"
+              onClick={copySelected}
+            >
+              Copy links
+            </Button>
+            <Button size="sm" onClick={groupSelected}>
+              Add to group
+            </Button>
+            <Button size="sm" variant="danger" className="ml-auto" onClick={removeSelected}>
+              Delete
+            </Button>
+          </div>
         </div>
       )}
 
