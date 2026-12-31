@@ -55,6 +55,13 @@ const openUsagePage = () => {
   createTab(chrome.runtime.getURL('usage.html'), true)
 }
 
+export const isTabView = () => new URLSearchParams(location.search).get('view') === 'tab'
+
+const openListInTab = () => {
+  createTab(chrome.runtime.getURL('popup.html?view=tab'), true)
+  window.close()
+}
+
 const openBackupPage = () => {
   createTab(chrome.runtime.getURL('backup.html'), true)
 }
@@ -334,6 +341,15 @@ export function Popup() {
   const handleTagClick = (tag) => {
     setTagFilter((current) => (current === tag ? null : tag))
   }
+
+  useEffect(() => {
+    if (!isTabView()) return
+    const refresh = () => {
+      if (document.visibilityState === 'visible') getDBAndSetTabs(queryRef.current)
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [getDBAndSetTabs])
 
   useEffect(() => {
     // The first load is the popup opening, so show the list straight away; only
@@ -707,6 +723,15 @@ export function Popup() {
                 />
 
                 <MenuDivider />
+
+                {!isTabView() && (
+                  <MenuItem
+                    icon={<OpenInNewIcon aria-hidden="true" className={menuIcon} />}
+                    label="Open List in a Tab"
+                    hint="A wider list that stays open while you work through it"
+                    onClick={openListInTab}
+                  />
+                )}
 
                 <MenuItem
                   icon={<OpenInNewIcon aria-hidden="true" className={menuIcon} />}

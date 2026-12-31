@@ -37,3 +37,15 @@ body {
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
+
+.tab-view body {
+  width: auto;
+  max-width: 44rem;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+}
+
+.tab-view #app {
+  max-height: none;
+  overflow-y: visible;
+}

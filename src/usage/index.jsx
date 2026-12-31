@@ -316,6 +316,14 @@ function Usage() {
           </Row>
           <Row
             trigger={
+              <span className="text-sm text-gray-700 dark:text-gray-300">Open List in a Tab</span>
+            }
+          >
+            Opens your list as a full page: wider, with whole addresses, and it stays put while you
+            work through it. It refreshes whenever you come back to it.
+          </Row>
+          <Row
+            trigger={
               <span className="text-sm text-gray-700 dark:text-gray-300">Download Backup</span>
             }
           >
