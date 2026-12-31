@@ -8,10 +8,8 @@ import CopyIcon from '../assets/copy.svg?react'
 import DeleteIcon from '../assets/delete.svg?react'
 import DownloadIcon from '../assets/download.svg?react'
 import UploadIcon from '../assets/upload.svg?react'
-import EmptyIcon from '../assets/empty.svg?react'
 import MoreIcon from '../assets/more.svg?react'
 import OpenInNewIcon from '../assets/open_in_new.svg?react'
-import LoadingIcon from '../assets/loading.svg?react'
 import GroupsIcon from '../assets/workspaces.svg?react'
 import DarkMode from '../assets/dark_mode.svg?react'
 import LightMode from '../assets/light_mode.svg?react'
@@ -21,6 +19,8 @@ import SearchBar from '../components/SearchBar'
 import Tab from '../components/Tab'
 import { Button, IconButton, iconClass } from '../components/ui/Button'
 import { SuggestionChip } from '../components/ui/Chip'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Combo } from '../components/ui/Kbd'
 import { Menu, MenuItem, MenuSection } from '../components/ui/Menu'
 import Groups from '../groups/Groups'
 import '../tailwind.css'
@@ -451,6 +451,14 @@ export function Popup() {
       mobileOffset={selected.size > 0 ? { bottom: 124 } : 8}
       offset={selected.size > 0 ? { bottom: 140 } : 24}
       visibleToasts={1}
+      toastOptions={{
+        style: {
+          background: 'var(--surface-raised)',
+          color: 'var(--fg)',
+          border: '1px solid var(--line)',
+          fontSize: '13px',
+        },
+      }}
     />
   )
 
@@ -518,62 +526,47 @@ export function Popup() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8">
-          <LoadingIcon
-            aria-label="Loading"
-            className="size-8 animate-spin text-blue-500 dark:text-blue-300 [&_circle]:stroke-current"
-          />
+        <div aria-label="Loading" aria-busy="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="border-line flex items-start gap-2.5 border-b px-2.5 py-2">
+              <span className="bg-surface-sunken mt-px size-4 shrink-0 animate-pulse rounded-[3px]" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <span
+                  className="bg-surface-sunken h-3 animate-pulse rounded-full"
+                  style={{ width: `${80 - ((i * 17) % 35)}%` }}
+                />
+                <span className="bg-surface-sunken h-2.5 w-24 animate-pulse rounded-full" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
         <div className={expanded ? 'pointer-events-none opacity-50' : ''}>
-          {visibleTabs.length === 0 && (
-            <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
-              <EmptyIcon aria-hidden="true" className="size-16 opacity-50" />
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                {loadError ? (
-                  <div className="flex flex-col gap-1">
-                    <span>Could not read your saved tabs</span>
-                    <span className="text-xs text-gray-400">{loadError}</span>
-                    <button
-                      className="text-xs text-blue-500 hover:underline dark:text-blue-300"
-                      onClick={() => getDBAndSetTabs(query)}
-                    >
-                      Try again
-                    </button>
-                  </div>
-                ) : tagFilter ? (
-                  <div className="flex flex-col gap-1">
-                    <span>
-                      No tabs tagged "{tagFilter}"{query ? ` matching "${query}"` : ''}
-                    </span>
-                    <button
-                      className="text-xs text-blue-500 hover:underline dark:text-blue-300"
-                      onClick={() => setTagFilter(null)}
-                    >
-                      Clear filter
-                    </button>
-                  </div>
-                ) : query ? (
-                  <span>No results found for "{query}"</span>
-                ) : (
-                  <div className="flex flex-col gap-1">
-                    <span>No saved tabs yet</span>
-                    <span className="text-xs text-gray-400">
-                      Press{' '}
-                      <kbd className="rounded-sm border bg-gray-100 px-1.5 py-0.5 text-xs dark:border-gray-600 dark:bg-gray-700">
-                        Ctrl
-                      </kbd>{' '}
-                      +{' '}
-                      <kbd className="rounded-sm border bg-gray-100 px-1.5 py-0.5 text-xs dark:border-gray-600 dark:bg-gray-700">
-                        B
-                      </kbd>{' '}
-                      to add the current tab
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          {visibleTabs.length === 0 &&
+            (loadError ? (
+              <EmptyState title="Could not read your saved tabs">
+                <span>{loadError}</span>
+                <Button size="sm" variant="ghost" onClick={() => getDBAndSetTabs(query)}>
+                  Try again
+                </Button>
+              </EmptyState>
+            ) : tagFilter ? (
+              <EmptyState
+                title={`No tabs tagged "${tagFilter}"${query ? ` matching "${query}"` : ''}`}
+              >
+                <Button size="sm" variant="ghost" onClick={() => setTagFilter(null)}>
+                  Clear filter
+                </Button>
+              </EmptyState>
+            ) : query ? (
+              <EmptyState title={`No results found for "${query}"`} />
+            ) : (
+              <EmptyState title="No saved tabs yet">
+                <span className="flex items-center gap-1">
+                  Press <Combo keys={['Ctrl', 'B']} /> to add the current tab
+                </span>
+              </EmptyState>
+            ))}
           {visibleTabs.map((tab, index) => (
             <Tab
               key={tab.id}
