@@ -346,6 +346,21 @@ describe('tracking parameters', () => {
     expect(response.result).toMatchObject({ saved: 0, duplicates: 1 })
   })
 
+  it('counts a clean link as a duplicate of an older row saved with tracking', async () => {
+    const saved = { id: 5, url: 'https://a.com/post?utm_source=x', title: 'Post' }
+    readLaterDB.getByIndex.mockImplementation(async (url) =>
+      url === saved.url ? saved : undefined,
+    )
+    readLaterDB.getAll.mockResolvedValue([saved])
+    vi.resetModules()
+    await import('../index')
+    openTabs = [tab(1, 'https://a.com/post')]
+
+    const response = await send({ type: 'add_tab' })
+
+    expect(response.result).toMatchObject({ saved: 0, duplicates: 1 })
+  })
+
   it('keeps an older row saved with tracking green', async () => {
     readLaterDB.getByIndex.mockImplementation(async (url) =>
       url === 'https://a.com/post?utm_source=x' ? { id: 5, url } : undefined,

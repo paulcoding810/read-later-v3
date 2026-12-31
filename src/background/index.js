@@ -5,7 +5,7 @@ import { BADGE_DEFAULT, BADGE_DUPLICATE, BADGE_SAVED, BADGE_SKIPPED } from '../u
 import { isFirefox } from '../utils/browser'
 import { excludeTerms, splitQuery } from '../utils/search'
 import { normalizeTags, tagCounts } from '../utils/tags'
-import { createTab, getCurrentWindowTabsInfo, urlVariants } from '../utils/tabs'
+import { cleanUrl, createTab, getCurrentWindowTabsInfo, urlVariants } from '../utils/tabs'
 import devDB from './devdb'
 import { commands, messages } from './message'
 
@@ -82,7 +82,7 @@ const showCount = async () => {
 
 async function repaintSavedBadges() {
   await whenReady()
-  const saved = new Set(rows.map((row) => row.url))
+  const saved = new Set(rows.map((row) => cleanUrl(row.url)))
   const tabs = (await chrome.tabs.query({})) ?? []
   for (const tab of tabs) {
     const variants = urlVariants(tab.url)
@@ -107,20 +107,17 @@ function logStorageChange(changes, areaName) {
 }
 
 async function findSavedTab(url) {
-  for (const variant of urlVariants(url)) {
+  const variants = urlVariants(url)
+  for (const variant of variants) {
     const row = await readLaterDB.getByIndex(variant)
     if (row) return row
   }
-  return null
+  if (variants.length === 0) return null
+  return rows.find((row) => cleanUrl(row.url) === variants[0]) ?? null
 }
 
 async function markIfSaved(tabId, url) {
   if (await findSavedTab(url)) setBadgeBackground(BADGE_SAVED, tabId)
-}
-
-async function tabExisted(url) {
-  const foundTab = await readLaterDB.getByIndex(url)
-  return Boolean(foundTab)
 }
 
 const syncStorageToDB = async () => {
@@ -279,14 +276,14 @@ async function importData(data) {
         result.rejected += 1
         continue
       }
-      if (await tabExisted(item.url)) {
+      if (await findSavedTab(item.url)) {
         result.duplicates += 1
         continue
       }
       const tags = normalizeTags(item.tags)
       // Drop any exported id so the store assigns a fresh one.
       await readLaterDB.add({
-        url: item.url,
+        url: urlVariants(item.url)[0] ?? item.url,
         title: item.title,
         date: item.date ?? Date.now(),
         ...(tags.length > 0 && { tags }),
@@ -380,7 +377,7 @@ async function restoreTabs(tabs) {
   for (const tab of tabs) {
     const valid =
       Number.isFinite(tab?.id) && typeof tab.url === 'string' && typeof tab.title === 'string'
-    if (!valid || (await tabExisted(tab.url))) {
+    if (!valid || (await findSavedTab(tab.url))) {
       skipped += 1
       continue
     }

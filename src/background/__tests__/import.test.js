@@ -91,3 +91,43 @@ describe('IMPORT_DATA', () => {
     expect(response.result).toMatchObject({ groups: 1, rejected: 0 })
   })
 })
+
+describe('IMPORT_DATA and tracking parameters', () => {
+  it('treats a clean address as already saved when the saved row has tracking', async () => {
+    const saved = { id: 1, url: 'https://news.com/story?id=7&utm_source=twitter', title: 'S' }
+    readLaterDB.getByIndex.mockImplementation(async (url) => (url === saved.url ? saved : null))
+    readLaterDB.getAll.mockResolvedValue([saved])
+    vi.resetModules()
+    await import('../index')
+
+    const response = await importData({
+      read_later: [{ url: 'https://news.com/story?id=7', title: 'Story' }],
+    })
+
+    expect(response.result).toMatchObject({ tabs: 0, duplicates: 1 })
+    expect(readLaterDB.add).not.toHaveBeenCalled()
+  })
+
+  it('treats an address with tracking as already saved when the saved row is clean', async () => {
+    readLaterDB.getByIndex.mockImplementation(async (url) =>
+      url === 'https://news.com/story?id=7' ? { id: 1, url } : null,
+    )
+
+    const response = await importData({
+      read_later: [{ url: 'https://news.com/story?id=7&utm_source=twitter', title: 'Story' }],
+    })
+
+    expect(response.result).toMatchObject({ tabs: 0, duplicates: 1 })
+    expect(readLaterDB.add).not.toHaveBeenCalled()
+  })
+})
+
+it('stores the clean address for a new page', async () => {
+  await importData({
+    read_later: [{ url: 'https://new.com/a?utm_medium=mail&p=2', title: 'A' }],
+  })
+
+  expect(readLaterDB.add).toHaveBeenCalledWith(
+    expect.objectContaining({ url: 'https://new.com/a?p=2' }),
+  )
+})

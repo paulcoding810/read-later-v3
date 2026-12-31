@@ -1,4 +1,4 @@
-import { urlVariants } from './tabs'
+import { savableUrl } from './tabs'
 
 export function parseCsv(text) {
   const rows = []
@@ -51,7 +51,7 @@ const splitTags = (value, separator) =>
     .filter(Boolean)
 
 function entry({ url, title, date, tags }) {
-  const target = urlVariants(url?.trim())[0]
+  const target = savableUrl(url?.trim())
   if (!target) return null
   return {
     url: target,
