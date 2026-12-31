@@ -293,20 +293,25 @@ const TRACKING_PARAMS = new Set([
   'ref_src',
 ])
 
-export function cleanUrl(url) {
-  let parsed
+const isTracking = (pair) => {
+  let key = pair.split('=')[0]
   try {
-    parsed = new URL(url)
+    key = decodeURIComponent(key)
   } catch {
-    return url
+    return false
   }
-  const keys = [...parsed.searchParams.keys()]
-  const tracking = keys.filter(
-    (key) => key.toLowerCase().startsWith('utm_') || TRACKING_PARAMS.has(key.toLowerCase()),
-  )
-  if (tracking.length === 0) return url
-  for (const key of tracking) parsed.searchParams.delete(key)
-  return parsed.toString()
+  key = key.toLowerCase()
+  return key.startsWith('utm_') || TRACKING_PARAMS.has(key)
+}
+
+export function cleanUrl(url) {
+  const match = url.match(/^([^?#]*)\?([^#]*)(#.*)?$/)
+  if (!match) return url
+  const [, base, query, hash = ''] = match
+  const pairs = query.split('&')
+  const kept = pairs.filter((pair) => !isTracking(pair))
+  if (kept.length === pairs.length) return url
+  return `${base}${kept.length ? `?${kept.join('&')}` : ''}${hash}`
 }
 
 export function urlVariants(url) {

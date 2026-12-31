@@ -268,6 +268,12 @@ describe('cleanUrl', () => {
     expect(cleanUrl('https://a.com/p?')).toBe('https://a.com/p?')
   })
 
+  it('keeps the other parameters exactly as written', () => {
+    expect(cleanUrl('https://a.com/?two&utm_source=x&q=a%20b+c')).toBe(
+      'https://a.com/?two&q=a%20b+c',
+    )
+  })
+
   it('drops the question mark when only tracking was there', () => {
     expect(cleanUrl('https://a.com/post?utm_campaign=x')).toBe('https://a.com/post')
   })
