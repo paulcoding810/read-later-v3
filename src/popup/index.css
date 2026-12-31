@@ -13,18 +13,11 @@
     sans-serif;
 
   color-scheme: light;
-  background-color: #fafafa;
+  background-color: var(--surface);
 }
 
 :root.dark {
   color-scheme: dark;
-  background-color: #111827;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    background-color: #fafafa;
-  }
 }
 
 body {

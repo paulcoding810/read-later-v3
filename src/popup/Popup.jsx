@@ -19,6 +19,8 @@ import ArrowIcon from '../assets/arrow_back.svg?react'
 import { messages } from '../background/message'
 import SearchBar from '../components/SearchBar'
 import Tab from '../components/Tab'
+import { IconButton, iconClass } from '../components/ui/Button'
+import { Menu, MenuItem, MenuSection } from '../components/ui/Menu'
 import Groups from '../groups/Groups'
 import '../tailwind.css'
 import { iconCacheDB } from '../helper'
@@ -73,25 +75,6 @@ const openBackupPage = () => {
 const openChangelog = () => {
   createTab('https://github.com/paulcoding810/read-later-v3/releases', true)
 }
-
-function MenuItem({ icon, label, hint, onClick }) {
-  return (
-    <button
-      title={hint}
-      onClick={onClick}
-      className="flex items-center gap-2 rounded-sm px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:text-gray-200 dark:hover:bg-gray-700 dark:hover:text-blue-400"
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  )
-}
-
-function MenuDivider() {
-  return <div className="my-1 border-t border-gray-200 dark:border-gray-600" />
-}
-
-const menuIcon = 'size-4 shrink-0 text-blue-500 dark:text-blue-300 [&_path]:fill-current'
 
 const copyTabUrl = async () => {
   try {
@@ -161,6 +144,7 @@ export function Popup() {
   const [bulkTag, setBulkTag] = useState('')
   const [active, setActive] = useState(-1)
   const [knownTags, setKnownTags] = useState([])
+  const [scrolled, setScrolled] = useState(false)
   const [oldestFirst, toggleOldestFirst] = useStoredFlag('oldestFirst')
   const queryRef = useRef(query)
   const shownQueryRef = useRef(null)
@@ -388,6 +372,20 @@ export function Popup() {
   }, [tabs])
 
   useEffect(() => {
+    const scroller = isTabView() ? window : document.getElementById('app')
+    if (!scroller) return
+    const onScroll = () =>
+      setScrolled((scroller === window ? window.scrollY : scroller.scrollTop) > 0)
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => scroller.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const closeMenu = useCallback(() => {
+    setExpanded(false)
+    setPicker(null)
+  }, [])
+
+  useEffect(() => {
     if (!isTabView()) return
     const refresh = () => {
       if (document.visibilityState === 'visible') getDBAndSetTabs(queryRef.current, { quiet: true })
@@ -464,46 +462,28 @@ export function Popup() {
 
   return (
     <div
-      className={`relative flex w-full flex-col gap-2 bg-white p-2 dark:bg-gray-900 ${
-        expanded ? 'min-h-80' : ''
-      }`}
+      className={`bg-surface text-fg relative flex w-full flex-col ${expanded ? 'min-h-96' : ''}`}
     >
-      <div className="sticky top-0 z-10 flex flex-col gap-1.5 bg-white pb-2 dark:bg-gray-900">
-        <div className="flex flex-row items-center gap-1.5">
+      <div
+        className={`bg-surface sticky top-0 z-10 flex flex-col gap-2 p-2 transition-shadow ${
+          scrolled ? 'shadow-[0_1px_0_var(--line)]' : ''
+        }`}
+      >
+        <div className="flex flex-row items-center gap-1">
           <SearchBar {...{ query, setQuery }} onKeyDown={handleSearchKeyDown} />
-          <button
-            title="More"
-            onClick={() => setExpanded(!expanded)}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-              expanded
-                ? 'border-blue-300 bg-blue-100 dark:border-blue-700 dark:bg-blue-900/50'
-                : 'border-gray-300 hover:border-gray-400 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-800'
-            }`}
-          >
-            <MoreIcon
-              aria-hidden="true"
-              className={`size-5 text-blue-500 transition-transform dark:text-blue-300 [&_path]:fill-current ${
-                expanded ? 'rotate-90' : ''
-              }`}
-            />
-          </button>
-          <button
+          <IconButton
             title="Groups"
+            active={showsGroups}
             onClick={() => setShowsGroups(!showsGroups)}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-              showsGroups
-                ? 'border-blue-300 bg-blue-100 dark:border-blue-700 dark:bg-blue-900/50'
-                : 'border-gray-300 hover:border-gray-400 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-800'
-            }`}
           >
-            <GroupsIcon
-              aria-hidden="true"
-              className="size-5 text-blue-500 dark:text-blue-300 [&_path]:fill-current"
-            />
-          </button>
+            <GroupsIcon aria-hidden="true" className="size-[18px] [&_path]:fill-current" />
+          </IconButton>
+          <IconButton title="More" active={expanded} onClick={() => setExpanded(!expanded)}>
+            <MoreIcon aria-hidden="true" className="size-[18px] [&_path]:fill-current" />
+          </IconButton>
         </div>
         {shownPage && (
-          <div className="flex items-center gap-1.5 rounded-sm border border-green-200 bg-green-50 px-2 py-1 text-xs text-green-800 dark:border-green-900 dark:bg-green-950/40 dark:text-green-200">
+          <div className="rounded-control bg-success-soft text-success flex h-7 items-center gap-1.5 pr-1 pl-2 text-xs">
             <CheckIcon aria-hidden="true" className="size-3.5 shrink-0" />
             <span className="min-w-0 flex-1 truncate" title={absoluteDate(shownPage.date)}>
               This page is saved
@@ -511,7 +491,7 @@ export function Popup() {
               {shownPage.tags?.length ? ` · ${shownPage.tags.join(', ')}` : ''}
             </span>
             <button
-              className="shrink-0 rounded-sm px-1.5 py-0.5 font-medium hover:bg-green-100 dark:hover:bg-green-900/50"
+              className="hover:bg-success/15 h-5 shrink-0 rounded-[4px] px-1.5 font-medium"
               onClick={() => removeTab(shownPage)}
             >
               Remove
@@ -590,10 +570,15 @@ export function Popup() {
           </div>
         )}
         {tagFilter && (
-          <div className="flex items-center">
-            <span className="flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900/50 dark:text-blue-200">
-              tag: {tagFilter}
-              <button aria-label="Clear tag filter" onClick={() => setTagFilter(null)}>
+          <div className="text-fg-subtle flex items-center gap-1.5 text-xs">
+            Tagged
+            <span className="bg-accent-soft text-accent inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 font-medium">
+              {tagFilter}
+              <button
+                aria-label="Clear tag filter"
+                className="hover:bg-accent/15 rounded-full p-0.5"
+                onClick={() => setTagFilter(null)}
+              >
                 <CloseIcon className="size-3" />
               </button>
             </span>
@@ -676,84 +661,69 @@ export function Popup() {
       )}
 
       {expanded && (
-        <>
-          <button
-            aria-label="Close menu"
-            className="fixed inset-0 z-40 cursor-default"
-            onClick={() => {
-              setExpanded(false)
-              setPicker(null)
-            }}
-          />
-          <div className="absolute top-14 right-2 z-50 flex flex-col items-stretch gap-1 rounded-lg border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-600 dark:bg-gray-800">
-            {picker ? (
-              <>
-                <div className="px-3 py-1 text-xs text-gray-500 dark:text-gray-400">
-                  Add {picker.count} {picker.count === 1 ? 'tab' : 'tabs'} to
-                </div>
-
-                {picker.groups.map((group) => (
-                  <MenuItem
-                    key={group.name}
-                    icon={<GroupsIcon aria-hidden="true" className={menuIcon} />}
-                    label={group.name}
-                    hint={`${group.urls.length} already in this group`}
-                    onClick={() => addToGroup(group.name)}
-                  />
-                ))}
-
-                <input
-                  autoFocus
-                  value={newGroup}
-                  placeholder="New group…"
-                  className="mx-1 rounded-sm border border-gray-300 px-2 py-1 text-sm outline-hidden dark:border-gray-600 dark:bg-gray-900"
-                  onChange={(e) => setNewGroup(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && newGroup.trim()) addToGroup(newGroup)
-                    if (e.key === 'Escape') setPicker(null)
-                  }}
-                />
-
-                {pickerError && <div className="px-3 py-1 text-xs text-red-500">{pickerError}</div>}
-
-                <MenuDivider />
-
+        <Menu onClose={closeMenu} className="top-12 right-2">
+          {picker ? (
+            <MenuSection label={`Add ${plural(picker.count, 'tab')} to`}>
+              {picker.groups.map((group) => (
                 <MenuItem
-                  icon={<CloseIcon aria-hidden="true" className={menuIcon} />}
-                  label="Cancel"
-                  onClick={() => setPicker(null)}
+                  key={group.name}
+                  icon={<GroupsIcon aria-hidden="true" className={iconClass} />}
+                  label={group.name}
+                  hint={`${group.urls.length} already in this group`}
+                  onClick={() => addToGroup(group.name)}
                 />
-              </>
-            ) : (
-              <>
+              ))}
+              <input
+                autoFocus
+                value={newGroup}
+                placeholder="New group…"
+                className="rounded-control border-line-strong bg-surface focus:border-accent mx-1 my-1 h-8 border px-2 text-[13px] outline-none"
+                onChange={(e) => setNewGroup(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && newGroup.trim()) addToGroup(newGroup)
+                  if (e.key === 'Escape') {
+                    e.stopPropagation()
+                    setPicker(null)
+                  }
+                }}
+              />
+              {pickerError && <div className="text-danger px-2 py-1 text-xs">{pickerError}</div>}
+              <MenuItem
+                icon={<CloseIcon aria-hidden="true" className={iconClass} />}
+                label="Cancel"
+                onClick={() => setPicker(null)}
+              />
+            </MenuSection>
+          ) : (
+            <>
+              <MenuSection label="Save">
                 <MenuItem
                   icon={
-                    <AddIcon
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-blue-500 dark:text-blue-300 [&_*]:stroke-current"
-                    />
+                    <AddIcon aria-hidden="true" className="size-4 shrink-0 [&_*]:stroke-current" />
                   }
                   label="Save Selected Tabs"
                   hint="Every tab selected in this window — just the current one if you have not multi-selected"
                   onClick={() => saveOpenTabs(false)}
                 />
-
                 <MenuItem
-                  icon={<CloseIcon aria-hidden="true" className={menuIcon} />}
+                  icon={<CloseIcon aria-hidden="true" className={iconClass} />}
                   label="Save & Close Selected Tabs"
                   hint="Saves those tabs, then closes the ones now in your list. Tabs that can't be saved stay open."
                   onClick={() => saveOpenTabs(true)}
                 />
-
                 <MenuItem
-                  icon={<AddIcon aria-hidden="true" className={menuIcon} />}
+                  icon={
+                    <AddIcon aria-hidden="true" className="size-4 shrink-0 [&_*]:stroke-current" />
+                  }
                   label="Save All Tabs in Window"
                   hint="Saves every tab in this window, highlighted or not. Pinned tabs are left out."
                   onClick={() => saveOpenTabs(false, true)}
                 />
+              </MenuSection>
 
+              <MenuSection label="Selected tabs">
                 <MenuItem
-                  icon={<CopyIcon aria-hidden="true" className={menuIcon} />}
+                  icon={<CopyIcon aria-hidden="true" className={iconClass} />}
                   label="Copy Selected Tab URLs"
                   hint="Copies those same tabs' URLs to the clipboard as JSON — not your saved list"
                   onClick={() => {
@@ -761,18 +731,39 @@ export function Popup() {
                     setExpanded(false)
                   }}
                 />
-
                 <MenuItem
-                  icon={<GroupsIcon aria-hidden="true" className={menuIcon} />}
+                  icon={<GroupsIcon aria-hidden="true" className={iconClass} />}
                   label="Add Selected to Group…"
                   hint="Puts those same open tabs' URLs into a group, keeping what is already there"
                   onClick={openGroupPicker}
                 />
+              </MenuSection>
 
-                <MenuDivider />
-
+              <MenuSection label="List">
                 <MenuItem
-                  icon={<DownloadIcon aria-hidden="true" className={menuIcon} />}
+                  icon={
+                    <ArrowIcon
+                      aria-hidden="true"
+                      className={`${iconClass} ${oldestFirst ? 'rotate-90' : '-rotate-90'}`}
+                    />
+                  }
+                  label={oldestFirst ? 'Newest First' : 'Oldest First'}
+                  hint="Switches which end of your list comes first when you are not searching"
+                  onClick={toggleOldestFirst}
+                />
+                {!isTabView() && (
+                  <MenuItem
+                    icon={<OpenInNewIcon aria-hidden="true" className={iconClass} />}
+                    label="Open List in a Tab"
+                    hint="A wider list that stays open while you work through it"
+                    onClick={openListInTab}
+                  />
+                )}
+              </MenuSection>
+
+              <MenuSection label="Data">
+                <MenuItem
+                  icon={<DownloadIcon aria-hidden="true" className={iconClass} />}
                   label="Download Backup"
                   hint="Your whole reading list and every group, as a JSON file"
                   onClick={() => {
@@ -780,9 +771,8 @@ export function Popup() {
                     setExpanded(false)
                   }}
                 />
-
                 <MenuItem
-                  icon={<UploadIcon aria-hidden="true" className={menuIcon} />}
+                  icon={<UploadIcon aria-hidden="true" className={iconClass} />}
                   label="Restore or Import…"
                   hint="Merge in a Read Later backup, a Pocket export or a bookmarks file"
                   onClick={() => {
@@ -790,14 +780,9 @@ export function Popup() {
                     setExpanded(false)
                   }}
                 />
-
                 <MenuItem
-                  icon={
-                    <DeleteIcon
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-red-500 dark:text-red-300 [&_path]:fill-current"
-                    />
-                  }
+                  tone="danger"
+                  icon={<DeleteIcon aria-hidden="true" className={iconClass} />}
                   label="Clear Icon Cache"
                   hint="Drops saved favicons — they come back as rows load again"
                   onClick={async () => {
@@ -807,20 +792,22 @@ export function Popup() {
                     toast('Icon cache cleared')
                   }}
                 />
+              </MenuSection>
 
-                <MenuDivider />
-
-                {!isTabView() && (
-                  <MenuItem
-                    icon={<OpenInNewIcon aria-hidden="true" className={menuIcon} />}
-                    label="Open List in a Tab"
-                    hint="A wider list that stays open while you work through it"
-                    onClick={openListInTab}
-                  />
-                )}
-
+              <MenuSection>
                 <MenuItem
-                  icon={<OpenInNewIcon aria-hidden="true" className={menuIcon} />}
+                  icon={
+                    darkMode ? (
+                      <LightMode aria-hidden="true" className={iconClass} />
+                    ) : (
+                      <DarkMode aria-hidden="true" className={iconClass} />
+                    )
+                  }
+                  label={darkMode ? 'Light Mode' : 'Dark Mode'}
+                  onClick={toggleDarkMode}
+                />
+                <MenuItem
+                  icon={<OpenInNewIcon aria-hidden="true" className={iconClass} />}
                   label="Shortcuts"
                   hint="Opens the full list of keys and click actions in a new tab"
                   onClick={() => {
@@ -828,46 +815,21 @@ export function Popup() {
                     setExpanded(false)
                   }}
                 />
+              </MenuSection>
+            </>
+          )}
 
-                <MenuItem
-                  icon={
-                    darkMode ? (
-                      <DarkMode aria-hidden="true" className={menuIcon} />
-                    ) : (
-                      <LightMode aria-hidden="true" className={menuIcon} />
-                    )
-                  }
-                  label={darkMode ? 'Light Mode' : 'Dark Mode'}
-                  onClick={toggleDarkMode}
-                />
-
-                <MenuItem
-                  icon={
-                    <ArrowIcon
-                      aria-hidden="true"
-                      className={`${menuIcon} ${oldestFirst ? 'rotate-90' : '-rotate-90'}`}
-                    />
-                  }
-                  label={oldestFirst ? 'Newest First' : 'Oldest First'}
-                  hint="Switches which end of your list comes first when you are not searching"
-                  onClick={toggleOldestFirst}
-                />
-              </>
-            )}
-
-            {/* custom firefox version */}
-            <button
-              title="See what changed on GitHub"
-              onClick={() => {
-                openChangelog()
-                setExpanded(false)
-              }}
-              className="mt-1 border-t pt-2 text-center text-xs text-gray-400 transition-colors hover:text-blue-500 dark:border-gray-600 dark:text-gray-500 dark:hover:text-blue-300"
-            >
-              v{isChrome ? packageData.version : '3' + packageData.version.slice(1)}
-            </button>
-          </div>
-        </>
+          <button
+            title="See what changed on GitHub"
+            onClick={() => {
+              openChangelog()
+              setExpanded(false)
+            }}
+            className="text-fg-subtle hover:text-accent px-2 pt-2 pb-1 text-left text-[11px] transition-colors"
+          >
+            Read Later v{isChrome ? packageData.version : '3' + packageData.version.slice(1)}
+          </button>
+        </Menu>
       )}
       {toaster}
     </div>

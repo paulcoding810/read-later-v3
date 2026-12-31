@@ -39,14 +39,16 @@ export default function SearchBar({ query, setQuery, onKeyDown }) {
 
   return (
     <div
-      className={`flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-2 ${
-        focused ? 'border-blue-500 ring-1 ring-blue-200' : 'border-gray-300 dark:border-gray-500'
+      className={`rounded-control flex h-9 min-w-0 flex-1 items-center gap-2 border px-2.5 transition-colors ${
+        focused
+          ? 'border-accent bg-surface ring-accent/15 ring-3'
+          : 'bg-surface-sunken hover:border-line-strong border-transparent'
       }`}
     >
-      <SearchIcon className="size-4 shrink-0 text-gray-400 dark:text-gray-500" />
+      <SearchIcon className="text-fg-subtle size-4 shrink-0 [&_path]:fill-current" />
       <input
         ref={inputRef}
-        className="min-w-0 border-none text-sm outline-hidden"
+        className="text-fg placeholder:text-fg-subtle min-w-0 flex-1 border-none bg-transparent text-[13px] outline-hidden"
         type="text"
         placeholder="Search..."
         value={query}
@@ -56,10 +58,13 @@ export default function SearchBar({ query, setQuery, onKeyDown }) {
         onKeyDown={onKeyDown}
       />
       <button
+        aria-label="Clear search"
         onClick={() => setQuery('')}
-        className={`rounded-sm ${query.length > 0 ? '' : 'invisible'}`}
+        className={`text-fg-subtle hover:bg-line hover:text-fg rounded-full p-0.5 ${
+          query.length > 0 ? '' : 'invisible'
+        }`}
       >
-        <CloseIcon className="size-4 text-red-500 dark:text-red-300" />
+        <CloseIcon className="size-3.5" />
       </button>
     </div>
   )
