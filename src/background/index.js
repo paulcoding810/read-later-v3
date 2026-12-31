@@ -5,7 +5,7 @@ import { BADGE_DEFAULT, BADGE_DUPLICATE, BADGE_SAVED, BADGE_SKIPPED } from '../u
 import { isFirefox } from '../utils/browser'
 import { excludeTerms, splitQuery } from '../utils/search'
 import { normalizeTags } from '../utils/tags'
-import { createTab, getCurrentWindowTabsInfo, savableUrl } from '../utils/tabs'
+import { createTab, getCurrentWindowTabsInfo, urlVariants } from '../utils/tabs'
 import devDB from './devdb'
 import { commands, messages } from './message'
 
@@ -85,8 +85,11 @@ async function repaintSavedBadges() {
   const saved = new Set(rows.map((row) => row.url))
   const tabs = (await chrome.tabs.query({})) ?? []
   for (const tab of tabs) {
-    const url = savableUrl(tab.url)
-    if (url) setBadgeBackground(saved.has(url) ? BADGE_SAVED : BADGE_DEFAULT, tab.id)
+    const variants = urlVariants(tab.url)
+    if (variants.length) {
+      const isSaved = variants.some((url) => saved.has(url))
+      setBadgeBackground(isSaved ? BADGE_SAVED : BADGE_DEFAULT, tab.id)
+    }
   }
 }
 
@@ -104,8 +107,11 @@ function logStorageChange(changes, areaName) {
 }
 
 async function findSavedTab(url) {
-  const target = savableUrl(url)
-  return target ? ((await readLaterDB.getByIndex(target)) ?? null) : null
+  for (const variant of urlVariants(url)) {
+    const row = await readLaterDB.getByIndex(variant)
+    if (row) return row
+  }
+  return null
 }
 
 async function markIfSaved(tabId, url) {
@@ -189,7 +195,7 @@ async function getAndSaveTabsToReadLater({ close = false } = {}) {
 
   for (const tab of tabs) {
     inList.push(tab.id)
-    if (await tabExisted(tab.url)) {
+    if (await findSavedTab(tab.url)) {
       setBadgeBackground(BADGE_DUPLICATE, tab.id)
       duplicates += 1
     } else {
@@ -209,9 +215,9 @@ async function getAndSaveTabsToReadLater({ close = false } = {}) {
 }
 
 async function saveUrl(rawUrl, title) {
-  const url = savableUrl(rawUrl)
+  const url = urlVariants(rawUrl)[0]
   if (!url) return 'skipped'
-  if (await tabExisted(url)) return 'duplicate'
+  if (await findSavedTab(rawUrl)) return 'duplicate'
   const row = { url, title: title?.trim() || url, date: Date.now() }
   const id = await readLaterDB.add(row)
   indexAdd({ ...row, id })

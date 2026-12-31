@@ -323,3 +323,36 @@ describe('right-click menu', () => {
     )
   })
 })
+
+describe('tracking parameters', () => {
+  it('saves the address without utm and click ids', async () => {
+    openTabs = [tab(1, 'https://a.com/post?id=3&utm_source=news&fbclid=x')]
+
+    await send({ type: 'add_tab' })
+
+    expect(readLaterDB.add).toHaveBeenCalledWith(
+      expect.objectContaining({ url: 'https://a.com/post?id=3' }),
+    )
+  })
+
+  it('counts the same article from a newsletter link as a duplicate', async () => {
+    readLaterDB.getByIndex.mockImplementation(async (url) =>
+      url === 'https://a.com/post' ? { id: 5, url } : undefined,
+    )
+    openTabs = [tab(1, 'https://a.com/post?utm_campaign=weekly')]
+
+    const response = await send({ type: 'add_tab' })
+
+    expect(response.result).toMatchObject({ saved: 0, duplicates: 1 })
+  })
+
+  it('keeps an older row saved with tracking green', async () => {
+    readLaterDB.getByIndex.mockImplementation(async (url) =>
+      url === 'https://a.com/post?utm_source=x' ? { id: 5, url } : undefined,
+    )
+
+    onTabUpdated(7, { status: 'complete' }, { id: 7, url: 'https://a.com/post?utm_source=x' })
+
+    await vi.waitFor(() => expect(colors).toContainEqual({ color: '#00c950', tabId: 7 }))
+  })
+})

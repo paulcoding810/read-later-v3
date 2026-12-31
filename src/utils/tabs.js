@@ -276,13 +276,53 @@ export function savableUrl(url) {
   return /^https?:\/\//.test(url) ? url : null
 }
 
+const TRACKING_PARAMS = new Set([
+  'fbclid',
+  'gclid',
+  'dclid',
+  'gbraid',
+  'wbraid',
+  'msclkid',
+  'yclid',
+  'igshid',
+  'mc_cid',
+  'mc_eid',
+  '_hsenc',
+  '_hsmi',
+  'mkt_tok',
+  'ref_src',
+])
+
+export function cleanUrl(url) {
+  let parsed
+  try {
+    parsed = new URL(url)
+  } catch {
+    return url
+  }
+  const keys = [...parsed.searchParams.keys()]
+  const tracking = keys.filter(
+    (key) => key.toLowerCase().startsWith('utm_') || TRACKING_PARAMS.has(key.toLowerCase()),
+  )
+  if (tracking.length === 0) return url
+  for (const key of tracking) parsed.searchParams.delete(key)
+  return parsed.toString()
+}
+
+export function urlVariants(url) {
+  const savable = savableUrl(url)
+  if (!savable) return []
+  const clean = cleanUrl(savable)
+  return clean === savable ? [savable] : [clean, savable]
+}
+
 export function isTabValid(tab) {
   return Boolean(savableUrl(tab.url) && tab.title)
 }
 
 export function parseTabInfo(tab) {
   return {
-    url: savableUrl(tab.url) ?? tab.url ?? '',
+    url: urlVariants(tab.url)[0] ?? tab.url ?? '',
     title: tab.title ?? '',
     date: Date.now(),
     id: tab.id,

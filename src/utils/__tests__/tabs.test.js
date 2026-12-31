@@ -13,8 +13,16 @@ const { iconCacheDB } = vi.hoisted(() => ({
 
 vi.mock('../../helper', () => ({ iconCacheDB }))
 
-const { getIcon, isTabValid, parseTabInfo, resetIconCache, s2IconUrl, savableUrl } =
-  await import('../tabs')
+const {
+  cleanUrl,
+  getIcon,
+  isTabValid,
+  parseTabInfo,
+  resetIconCache,
+  s2IconUrl,
+  savableUrl,
+  urlVariants,
+} = await import('../tabs')
 
 const FIREFOX = 'Mozilla/5.0 (Macintosh) Gecko/20100101 Firefox/130.0'
 const CHROME = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/128.0 Safari/537.36'
@@ -245,5 +253,41 @@ describe('resetIconCache', () => {
 
     expect(iconCacheDB.getAll).toHaveBeenCalledTimes(2)
     expect(after).toBe(s2IconUrl('https://github.com/a'))
+  })
+})
+
+describe('cleanUrl', () => {
+  it('drops utm and click-tracking parameters but keeps the rest', () => {
+    expect(
+      cleanUrl('https://a.com/post?id=7&utm_source=news&UTM_Medium=mail&fbclid=x&gclid=y#part'),
+    ).toBe('https://a.com/post?id=7#part')
+  })
+
+  it('leaves an address without tracking exactly as it was', () => {
+    expect(cleanUrl('https://a.com/p?q=a+b&page=2')).toBe('https://a.com/p?q=a+b&page=2')
+    expect(cleanUrl('https://a.com/p?')).toBe('https://a.com/p?')
+  })
+
+  it('drops the question mark when only tracking was there', () => {
+    expect(cleanUrl('https://a.com/post?utm_campaign=x')).toBe('https://a.com/post')
+  })
+})
+
+describe('urlVariants', () => {
+  it('tries the clean address first, then the original', () => {
+    expect(urlVariants('https://a.com/p?utm_source=x')).toEqual([
+      'https://a.com/p',
+      'https://a.com/p?utm_source=x',
+    ])
+  })
+
+  it('gives nothing for pages that cannot be saved', () => {
+    expect(urlVariants('chrome://settings')).toEqual([])
+  })
+
+  it('saves the clean address from a tab', () => {
+    expect(parseTabInfo({ url: 'https://a.com/p?utm_source=x', title: 'P' }).url).toBe(
+      'https://a.com/p',
+    )
   })
 })
