@@ -8,6 +8,25 @@ release workflow publishes that section as the GitHub release notes, and fails i
 
 Entries before 1.4.0 were reconstructed from the git history.
 
+## [1.6.0] - 2027-01-01
+
+### Added
+
+- A redesigned look: compact rows, a sectioned menu and matching Groups, Shortcuts and Backup pages.
+- Import a Pocket export (CSV or HTML) or a bookmarks file from any browser.
+- Open List in a Tab: a wider list that stays open while you work through it.
+- Rename a saved tab.
+- Tag suggestions from the tags you already use.
+- Copy the selected rows as Markdown links.
+- Save All Tabs in Window.
+- Oldest First / Newest First.
+- Arrow keys and Enter in the search box open entries without the mouse.
+- Right-click a page to save it.
+
+### Fixed
+
+- The same article saved with and without tracking parameters (utm_source and the like) counted as two.
+
 ## [1.5.0] - 2026-12-06
 
 ### Added
