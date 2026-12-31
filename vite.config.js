@@ -37,7 +37,11 @@ export default defineConfig(({ mode }) => {
       ],
     },
 
-    plugins: [crx({ manifest: convertedManifest, browser }), react(), svgr()],
+    plugins: [
+      ...(process.env.VITEST ? [] : [crx({ manifest: convertedManifest, browser })]),
+      react(),
+      svgr(),
+    ],
     server: {
       port: 5173,
       strictPort: true,
