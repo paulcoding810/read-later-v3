@@ -21,6 +21,7 @@ import { Button, IconButton, iconClass } from '../components/ui/Button'
 import { SuggestionChip } from '../components/ui/Chip'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Combo } from '../components/ui/Kbd'
+import { PageShell } from '../components/ui/PageShell'
 import { Menu, MenuItem, MenuSection } from '../components/ui/Menu'
 import Groups from '../groups/Groups'
 import '../tailwind.css'
@@ -470,12 +471,14 @@ export function Popup() {
       </>
     )
 
-  return (
+  const tabView = isTabView()
+
+  const list = (
     <div
       className={`bg-surface text-fg relative flex w-full flex-col ${expanded ? 'min-h-96' : ''}`}
     >
       <div
-        className={`bg-surface sticky top-0 z-10 flex flex-col gap-2 p-2 transition-shadow ${
+        className={`bg-surface sticky ${tabView ? 'top-14' : 'top-0'} z-10 flex flex-col gap-2 p-2 transition-shadow ${
           scrolled ? 'shadow-[0_1px_0_var(--line)]' : ''
         }`}
       >
@@ -572,6 +575,7 @@ export function Popup() {
               key={tab.id}
               {...tab}
               active={index === activeIndex}
+              wide={tabView}
               onRemove={() => removeTab(tab)}
               onTagsChange={(tags) => handleTagsChange(tab, tags)}
               onTitleChange={(title) => handleTitleChange(tab, title)}
@@ -830,6 +834,24 @@ export function Popup() {
       )}
       {toaster}
     </div>
+  )
+
+  if (!tabView) return list
+
+  return (
+    <PageShell
+      current="popup.html?view=tab"
+      title={
+        <span className="flex items-baseline gap-2">
+          Saved
+          {!query && !tagFilter && !isLoading && (
+            <span className="text-fg-subtle text-base font-normal">{tabs.length}</span>
+          )}
+        </span>
+      }
+    >
+      <div className="border-line rounded-panel overflow-clip border">{list}</div>
+    </PageShell>
   )
 }
 
