@@ -239,10 +239,9 @@ function Usage() {
             left out, and tabs already saved are counted, not saved twice.
           </Row>
           <Row
-            trigger={<span className="text-fg text-[13px] font-medium">Right-click a link</span>}
+            trigger={<span className="text-fg text-[13px] font-medium">Right-click a page</span>}
           >
-            Save link to Read Later adds it to your list without opening it, titled with the link
-            text. Right-click anywhere else on a page for Save page to Read Later.
+            Save page to Read Later adds the page you are on, the same as the toolbar button.
           </Row>
           <Row
             trigger={

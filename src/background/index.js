@@ -222,15 +222,10 @@ async function saveUrl(rawUrl, title) {
   return 'saved'
 }
 
-const menus = { SAVE_LINK: 'save-link', SAVE_PAGE: 'save-page' }
+const menus = { SAVE_PAGE: 'save-page' }
 
 function createMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({
-      id: menus.SAVE_LINK,
-      title: 'Save link to Read Later',
-      contexts: ['link'],
-    })
     chrome.contextMenus.create({
       id: menus.SAVE_PAGE,
       title: 'Save page to Read Later',
@@ -240,9 +235,6 @@ function createMenus() {
 }
 
 async function saveFromMenu(info, tab) {
-  if (info.menuItemId === menus.SAVE_LINK) {
-    return saveUrl(info.linkUrl, info.linkText)
-  }
   if (info.menuItemId === menus.SAVE_PAGE && tab) {
     const outcome = await saveUrl(tab.url, tab.title)
     const color = { saved: BADGE_SAVED, duplicate: BADGE_DUPLICATE, skipped: BADGE_SKIPPED }[
