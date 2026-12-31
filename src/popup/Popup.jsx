@@ -177,8 +177,8 @@ export function Popup() {
     lookUpCurrentPage()
   }, [lookUpCurrentPage])
 
-  const getDBAndSetTabs = useCallback(async (query) => {
-    setIsLoading(true)
+  const getDBAndSetTabs = useCallback(async (query, { quiet = false } = {}) => {
+    if (!quiet) setIsLoading(true)
     try {
       const data = await getReadLaterDatabase(query)
       setTabs(query.trim() ? data : data.toReversed())
@@ -186,10 +186,11 @@ export function Popup() {
       setLoadError(null)
     } catch (error) {
       console.error('failed to get data', error)
+      if (quiet) return
       setTabs([])
       setLoadError(error.message)
     } finally {
-      setIsLoading(false)
+      if (!quiet) setIsLoading(false)
     }
   }, [])
 
@@ -389,7 +390,7 @@ export function Popup() {
   useEffect(() => {
     if (!isTabView()) return
     const refresh = () => {
-      if (document.visibilityState === 'visible') getDBAndSetTabs(queryRef.current)
+      if (document.visibilityState === 'visible') getDBAndSetTabs(queryRef.current, { quiet: true })
     }
     document.addEventListener('visibilitychange', refresh)
     return () => document.removeEventListener('visibilitychange', refresh)
