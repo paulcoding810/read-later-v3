@@ -227,6 +227,12 @@ function Usage() {
           >
             Puts the selected tabs' URLs into a group you pick or name.
           </Row>
+          <Row
+            trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Copy links</span>}
+          >
+            Copies the selected rows as a Markdown list — one <code>- [title](address)</code> line
+            each — ready to paste into notes, a chat or an email.
+          </Row>
           <Row trigger={<span className="text-sm text-gray-700 dark:text-gray-300">Delete</span>}>
             Removes every selected row. Click Undo on the message that appears to put them back with
             their tags and dates — it lasts a few seconds and goes when the popup closes.

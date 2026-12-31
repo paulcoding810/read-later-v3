@@ -29,6 +29,7 @@ import { save2Json } from '../utils/file'
 import { createTab, getCurrentWindowTabs, resetIconCache } from '../utils/tabs'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { moveActive, rowToOpen } from '../utils/listKeys'
+import { linksAsMarkdown } from '../utils/links'
 
 const SEARCH_DEBOUNCE_MS = 150
 
@@ -354,6 +355,16 @@ export function Popup() {
     else tagSelected()
   }
 
+  const copySelected = async () => {
+    const chosen = visibleTabs.filter((tab) => selected.has(tab.id))
+    try {
+      await navigator.clipboard.writeText(linksAsMarkdown(chosen))
+      toast.success(`Copied ${chosen.length} ${chosen.length === 1 ? 'link' : 'links'} as Markdown`)
+    } catch {
+      toast.error('Could not copy the links')
+    }
+  }
+
   const groupSelected = async () => {
     setNewGroup('')
     setPickerError(null)
@@ -521,6 +532,13 @@ export function Popup() {
               </button>
             )}
 
+            <button
+              className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-blue-100 dark:bg-gray-700 dark:hover:bg-blue-900/50"
+              title="Copies a Markdown list of links that pastes as text anywhere"
+              onClick={copySelected}
+            >
+              Copy links
+            </button>
             <button
               className="rounded-full bg-gray-100 px-2 py-0.5 hover:bg-blue-100 dark:bg-gray-700 dark:hover:bg-blue-900/50"
               onClick={groupSelected}
