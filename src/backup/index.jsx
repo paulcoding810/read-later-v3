@@ -4,7 +4,8 @@ import '../tailwind.css'
 import UploadIcon from '../assets/upload.svg?react'
 import DownloadIcon from '../assets/download.svg?react'
 import { messages } from '../background/message'
-import { useDarkMode } from '../hooks/useDarkMode'
+import { Button } from '../components/ui/Button'
+import { Card, PageShell } from '../components/ui/PageShell'
 import { save2Json } from '../utils/file'
 import { summariseImport } from '../utils/importSummary'
 import { parseImportFile } from '../utils/importFormats'
@@ -26,7 +27,6 @@ function exportJson() {
 }
 
 function Backup() {
-  useDarkMode()
   const inputRef = useRef(null)
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -56,21 +56,12 @@ function Backup() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
-      <div className="mx-auto w-full max-w-2xl">
-        <header className="mb-8 flex items-center gap-3">
-          <img src="/img/logo-48.png" alt="" className="h-10 w-10" />
-          <h1 className="m-0 text-2xl leading-tight font-semibold">Backup & restore</h1>
-        </header>
-
-        <section className="mb-6 rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
-          <h2 className="mb-1 text-lg font-semibold">Restore or import</h2>
-          <p className="mb-4 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-            Pick a JSON backup from Read Later, a Pocket export (CSV or HTML) or a bookmarks file
-            exported from your browser. Entries are merged into what you already have — a tab whose
-            URL is saved, or a group whose name is taken, is left untouched.
-          </p>
-
+    <PageShell current="backup.html" title="Backup & restore">
+      <div className="flex flex-col gap-4">
+        <Card
+          title="Restore or import"
+          description="Pick a JSON backup from Read Later, a Pocket export (CSV or HTML) or a bookmarks file exported from your browser. Entries are merged into what you already have — a tab whose URL is saved, or a group whose name is taken, is left untouched."
+        >
           <input
             ref={inputRef}
             type="file"
@@ -78,48 +69,39 @@ function Backup() {
             className="hidden"
             onChange={handleFile}
           />
-          <button
+          <Button
+            variant="primary"
+            size="lg"
             disabled={busy}
             onClick={() => inputRef.current?.click()}
-            className="flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-sm text-white transition-colors hover:bg-blue-600 disabled:opacity-60"
           >
             <UploadIcon aria-hidden="true" className="size-4 [&_path]:fill-current" />
             {busy ? 'Importing…' : 'Choose file'}
-          </button>
+          </Button>
 
           {status && (
             <p
               role="status"
-              className={`mt-4 rounded-lg border px-4 py-3 text-sm leading-relaxed ${
-                status.ok
-                  ? 'border-green-300 bg-green-50 text-green-900 dark:border-green-700 dark:bg-green-900/30 dark:text-green-100'
-                  : 'border-red-300 bg-red-50 text-red-900 dark:border-red-700 dark:bg-red-900/30 dark:text-red-100'
+              className={`rounded-control mt-4 px-3 py-2.5 text-[13px] leading-relaxed ${
+                status.ok ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'
               }`}
             >
               {status.message}
             </p>
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
-          <h2 className="mb-1 text-lg font-semibold">Download a backup</h2>
-          <p className="mb-4 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-            Writes your whole reading list and every group to a JSON file, the same one this page
-            reads back.
-          </p>
-          <button
-            onClick={exportJson}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm transition-colors hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"
-          >
-            <DownloadIcon
-              aria-hidden="true"
-              className="size-4 text-blue-500 dark:text-blue-300 [&_path]:fill-current"
-            />
+        <Card
+          title="Download a backup"
+          description="Writes your whole reading list and every group to a JSON file, the same one this page reads back."
+        >
+          <Button size="lg" onClick={exportJson}>
+            <DownloadIcon aria-hidden="true" className="text-accent size-4 [&_path]:fill-current" />
             Download backup
-          </button>
-        </section>
+          </Button>
+        </Card>
       </div>
-    </main>
+    </PageShell>
   )
 }
 
