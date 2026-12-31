@@ -54,8 +54,14 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
-          draft: true
           body_path: release-notes.md
           files: ./package/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish:
+    needs: release
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
