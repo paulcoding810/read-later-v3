@@ -250,10 +250,7 @@ export default function Tab({
           )}
         </div>
 
-        <div
-          className="mt-1 flex min-w-0 flex-wrap items-center gap-1"
-          onClick={(e) => (tags.length || isAdding ? e.stopPropagation() : undefined)}
-        >
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
           <span className="text-fg-subtle mr-0.5 max-w-full truncate text-[11.5px] leading-4">
             {displayUrl(url, { withPath: wide })}
           </span>
